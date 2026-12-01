@@ -124,6 +124,27 @@
       color: inherit;
     }
 
+    .wico-logo-wrap {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 10px;
+      transition: background-color 0.2s ease, padding 0.2s ease;
+    }
+
+    .wico-logo {
+      height: 36px;
+      width: auto;
+      object-fit: contain;
+      display: block;
+    }
+
+    [data-theme="dark"] .wico-logo-wrap {
+      background-color: #f5f7f8;
+      padding: 4px 9px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+    }
+
     .wico-badge {
       display: inline-flex;
       align-items: center;
@@ -1148,7 +1169,15 @@
   <header class="topbar">
     <div class="container topbar-inner">
       <div class="brand">
-        <div class="wico-badge" aria-label="WICO">
+        <div class="wico-logo-wrap" id="wico-logo-wrap">
+          <img
+            src="https://www.liswood-tache.com/media/get/original/490/wico-logo.png"
+            alt="WICO Logo"
+            class="wico-logo"
+            onerror="this.style.display='none'; document.getElementById('wico-logo-wrap').style.display='none'; document.getElementById('wico-logo-fallback').classList.remove('hidden');"
+          />
+        </div>
+        <div class="wico-badge hidden" id="wico-logo-fallback" aria-label="WICO">
           WI<span>CO</span><span class="wico-dot"></span>
         </div>
         <div class="brand-meta">
