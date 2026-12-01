@@ -1,0 +1,2782 @@
+<!DOCTYPE html>
+<html lang="nl" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Parate kaartkennis – WICO Campus Neerpelt</title>
+
+  <!-- Google Fonts: Montserrat (koppen, knoppen, logo) & Karla (broodtekst) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Karla:ital,wght@0,400;0,500;0,700;1,400&family=Montserrat:ital,wght@0,700;0,800;1,700;1,800&display=swap" rel="stylesheet" />
+
+  <!-- D3.js v7 & TopoJSON Client v3 (vóór het inline script) -->
+  <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
+
+  <style>
+    /* =====================================================================
+       1. WICO-HUISSTIJL & CSS-VARIABELEN (LICHT & DONKER THEMA)
+       ===================================================================== */
+    :root {
+      --wico-petrol: #00606e;
+      --wico-petrol-hover: #004e5a;
+      --wico-marine: #00374b;
+      --wico-red: #e7302f;
+      --wico-green: #16a34a;
+      --wico-amber: #d97706;
+
+      --bg-page: #f5f7f8;
+      --bg-card: #ffffff;
+      --bg-subtle: #edf2f4;
+      --bg-pill: #ffffff;
+      --border: #dce4e8;
+      --border-strong: #c2d0d7;
+      --text-main: #0f2530;
+      --text-muted: #526874;
+      --shadow-sm: 0 2px 8px rgba(0, 55, 75, 0.05);
+      --shadow-md: 0 8px 24px rgba(0, 55, 75, 0.08);
+      --shadow-lg: 0 18px 40px rgba(0, 55, 75, 0.16);
+
+      /* Vector-kaart kleuren (Licht) */
+      --map-ocean: #d8ecf6;
+      --map-land: #e8eeea;
+      --map-land-stroke: #adc0c9;
+      --map-belgium-fill: #f7faf8;
+      --map-belgium-stroke: #00374b;
+      --map-graticule: rgba(0, 55, 75, 0.12);
+    }
+
+    [data-theme="dark"] {
+      --bg-page: #0b161e;
+      --bg-card: #12232f;
+      --bg-subtle: #192f3e;
+      --bg-pill: #162a38;
+      --border: #21394a;
+      --border-strong: #2f4f66;
+      --text-main: #e8f0f4;
+      --text-muted: #93aabb;
+      --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.25);
+      --shadow-md: 0 10px 26px rgba(0, 0, 0, 0.35);
+      --shadow-lg: 0 20px 44px rgba(0, 0, 0, 0.55);
+
+      /* Vector-kaart kleuren (Donker) */
+      --map-ocean: #0d212e;
+      --map-land: #1f3644;
+      --map-land-stroke: #345467;
+      --map-belgium-fill: #284658;
+      --map-belgium-stroke: #7dd3fc;
+      --map-graticule: rgba(147, 170, 187, 0.14);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      font-family: 'Karla', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.5;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    h1, h2, h3, h4, .font-heading {
+      font-family: 'Montserrat', system-ui, -apple-system, sans-serif;
+      margin: 0;
+    }
+
+    button, input { font-family: inherit; }
+
+    .container {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    /* =====================================================================
+       2. STICKY HEADER (TOP BAR)
+       ===================================================================== */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background-color: var(--bg-card);
+      border-bottom: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .topbar-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      min-height: 64px;
+      padding: 10px 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: inherit;
+    }
+
+    .wico-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      background-color: var(--wico-marine);
+      color: #ffffff;
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 800;
+      font-size: 0.95rem;
+      letter-spacing: 0.04em;
+      padding: 7px 11px;
+      border-radius: 10px;
+      box-shadow: 0 2px 6px rgba(0, 55, 75, 0.2);
+    }
+
+    .wico-badge .wico-dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background-color: var(--wico-red);
+      margin-left: 3px;
+      transform: translateY(-4px);
+    }
+
+    .brand-meta {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.2;
+    }
+
+    .brand-meta strong {
+      font-family: 'Montserrat', sans-serif;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .brand-meta span {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pill-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background-color: var(--bg-pill);
+      color: var(--text-main);
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .pill-btn:hover {
+      border-color: var(--wico-petrol);
+      color: var(--wico-petrol);
+    }
+
+    /* =====================================================================
+       3. HERO-SECTIE (2 KOLOMMEN OP DESKTOP, GESTAPELD OP MOBIEL)
+       ===================================================================== */
+    .hero { padding: 28px 0 20px; }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.12fr 0.88fr;
+      gap: 24px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 920px) {
+      .hero-grid { grid-template-columns: 1fr; }
+    }
+
+    .hero-left {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 14px;
+    }
+
+    .kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      align-self: flex-start;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background-color: rgba(0, 96, 110, 0.1);
+      color: var(--wico-petrol);
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    [data-theme="dark"] .kicker {
+      background-color: rgba(0, 96, 110, 0.28);
+      color: #7dd3fc;
+    }
+
+    .kicker::before {
+      content: '';
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background-color: var(--wico-red);
+    }
+
+    .hero-title {
+      font-size: clamp(2rem, 3.6vw, 2.9rem);
+      font-weight: 800;
+      line-height: 1.12;
+      color: var(--text-main);
+      letter-spacing: -0.02em;
+    }
+
+    .hero-title em {
+      font-style: italic;
+      color: var(--wico-petrol);
+    }
+
+    [data-theme="dark"] .hero-title em { color: #5eead4; }
+
+    .hero-subtitle {
+      margin: 0;
+      font-size: 1rem;
+      color: var(--text-muted);
+      max-width: 540px;
+    }
+
+    /* Pilvormige zoekbalk met '/' sneltoets-hint */
+    .search-pill {
+      position: relative;
+      display: flex;
+      align-items: center;
+      max-width: 520px;
+      width: 100%;
+      margin-top: 4px;
+    }
+
+    .search-pill .search-icon {
+      position: absolute;
+      left: 16px;
+      font-size: 0.95rem;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    .search-pill input {
+      width: 100%;
+      padding: 12px 72px 12px 42px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border);
+      background-color: var(--bg-card);
+      color: var(--text-main);
+      font-size: 0.95rem;
+      outline: none;
+      box-shadow: var(--shadow-sm);
+      transition: border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .search-pill input:focus {
+      border-color: var(--wico-petrol);
+      box-shadow: 0 0 0 3px rgba(0, 96, 110, 0.15);
+    }
+
+    .search-kbd {
+      position: absolute;
+      right: 14px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background-color: var(--bg-subtle);
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      font-weight: 700;
+      pointer-events: none;
+    }
+
+    .search-clear {
+      position: absolute;
+      right: 12px;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: none;
+      background-color: var(--bg-subtle);
+      color: var(--text-main);
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .search-clear.visible { display: inline-flex; }
+
+    /* Rechterkolom: Elevated Settings Card ('Spelinstellingen') */
+    .settings-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px 20px;
+      box-shadow: var(--shadow-md);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .settings-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .settings-header h2 {
+      font-size: 0.96rem;
+      font-weight: 800;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .settings-header h2 .check-icon { color: var(--wico-petrol); }
+
+    .text-link-btn {
+      background: none;
+      border: none;
+      color: var(--wico-petrol);
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 4px 8px;
+      border-radius: 8px;
+    }
+
+    .text-link-btn:hover { background-color: rgba(0, 96, 110, 0.08); }
+    [data-theme="dark"] .text-link-btn { color: #5eead4; }
+
+    .setting-group {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .setting-label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+    }
+
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      align-items: center;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background-color: var(--bg-subtle);
+      color: var(--text-main);
+      font-size: 0.83rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .chip:hover { border-color: var(--wico-petrol); }
+
+    .chip.active {
+      background-color: var(--wico-petrol);
+      border-color: var(--wico-petrol);
+      color: #ffffff;
+    }
+
+    .chip .chip-check { display: none; font-size: 0.78rem; }
+    .chip.active .chip-check { display: inline; }
+
+    .start-round-btn {
+      margin-left: auto;
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: none;
+      background-color: var(--wico-marine);
+      color: #ffffff;
+      font-family: 'Montserrat', sans-serif;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+
+    .start-round-btn:hover { background-color: var(--wico-petrol); }
+
+    /* =====================================================================
+       4. FILTERBALK DIRECT ONDER DE HERO
+       ===================================================================== */
+    .filter-bar {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px 16px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .filter-cats {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px;
+      flex: 1;
+    }
+
+    .filter-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .meta-pill {
+      padding: 5px 11px;
+      border-radius: 999px;
+      background-color: var(--bg-subtle);
+      color: var(--text-muted);
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+
+    .meta-pill.score-pill {
+      background-color: rgba(0, 96, 110, 0.12);
+      color: var(--wico-petrol);
+    }
+
+    [data-theme="dark"] .meta-pill.score-pill {
+      background-color: rgba(0, 96, 110, 0.35);
+      color: #7dd3fc;
+    }
+
+    .reset-filters-btn {
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .reset-filters-btn:hover {
+      border-color: var(--wico-red);
+      color: var(--wico-red);
+    }
+
+    /* =====================================================================
+       5. HOOFDPANEEL: INTERACTIEVE BLINDE KAART & SPELARENA
+       ===================================================================== */
+    .arena-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      box-shadow: var(--shadow-md);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+
+    .arena-header {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .arena-top-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .prompt-block {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .prompt-badges {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .cat-badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background-color: var(--wico-marine);
+      color: #ffffff;
+      font-family: 'Montserrat', sans-serif;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .prompt-sub {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .prompt-title {
+      font-size: clamp(1.15rem, 2.2vw, 1.55rem);
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .arena-stats-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .stat-badge {
+      padding: 6px 11px;
+      border-radius: 10px;
+      background-color: var(--bg-subtle);
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .action-btn {
+      padding: 7px 13px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background-color: var(--bg-card);
+      color: var(--text-main);
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .action-btn:hover {
+      border-color: var(--wico-petrol);
+      color: var(--wico-petrol);
+    }
+
+    .action-btn.primary {
+      background-color: var(--wico-petrol);
+      border-color: var(--wico-petrol);
+      color: #ffffff;
+    }
+
+    .action-btn.primary:hover {
+      background-color: var(--wico-petrol-hover);
+      color: #ffffff;
+    }
+
+    .action-btn.success {
+      background-color: var(--wico-green);
+      border-color: var(--wico-green);
+      color: #ffffff;
+    }
+
+    /* Voortgangsbalk */
+    .progress-track {
+      width: 100%;
+      height: 7px;
+      border-radius: 999px;
+      background-color: var(--bg-subtle);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background-color: var(--wico-petrol);
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+
+    /* Feedbackbalk */
+    .feedback-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .feedback-pill {
+      display: none;
+      padding: 7px 14px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      font-weight: 700;
+    }
+
+    .feedback-pill.show {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .feedback-pill.ok {
+      background-color: rgba(22, 163, 74, 0.14);
+      color: var(--wico-green);
+    }
+
+    .feedback-pill.err {
+      background-color: rgba(231, 48, 47, 0.14);
+      color: var(--wico-red);
+    }
+
+    .feedback-pill.hint {
+      background-color: rgba(217, 119, 6, 0.14);
+      color: var(--wico-amber);
+    }
+
+    /* Interactieve SVG-Kaartcontainer */
+    .map-stage {
+      position: relative;
+      width: 100%;
+      height: 58vh;
+      min-height: 390px;
+      max-height: 650px;
+      border-radius: 14px;
+      overflow: hidden;
+      background-color: var(--map-ocean);
+      border: 1px solid var(--border);
+      user-select: none;
+      touch-action: none;
+    }
+
+    @media (min-width: 1024px) {
+      .map-stage {
+        height: 62vh;
+        min-height: 490px;
+      }
+    }
+
+    #map-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+    }
+
+    #map-svg:active { cursor: grabbing; }
+
+    .map-interactive { cursor: pointer; }
+    .map-interactive:hover .visual-shape { filter: brightness(1.15); }
+
+    @keyframes pulseRed {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.55; }
+    }
+
+    .target-pulse { animation: pulseRed 1.15s infinite ease-in-out; }
+
+    /* Laad-overlay (wordt ALTIJD verborgen in finally-blok) */
+    .map-loader {
+      position: absolute;
+      inset: 0;
+      z-index: 30;
+      background-color: rgba(0, 55, 75, 0.72);
+      color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+
+    .map-loader.hidden { display: none !important; }
+
+    .spinner {
+      width: 34px;
+      height: 34px;
+      border: 4px solid rgba(255, 255, 255, 0.25);
+      border-top-color: #ffffff;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Zoomknoppen rechtsboven op de kaart */
+    .zoom-controls {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .zoom-btn {
+      min-width: 36px;
+      height: 36px;
+      padding: 0 9px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background-color: var(--bg-card);
+      color: var(--text-main);
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 800;
+      font-size: 0.9rem;
+      cursor: pointer;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .zoom-btn:hover {
+      border-color: var(--wico-petrol);
+      color: var(--wico-petrol);
+    }
+
+    .zoom-btn.reset-btn { font-size: 0.72rem; }
+
+    /* Zwevende tooltip */
+    #map-tooltip {
+      position: absolute;
+      pointer-events: none;
+      z-index: 25;
+      padding: 6px 11px;
+      border-radius: 9px;
+      background-color: var(--wico-marine);
+      color: #ffffff;
+      border: 2px solid #ffffff;
+      font-family: 'Montserrat', sans-serif;
+      font-size: 0.8rem;
+      font-weight: 700;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
+      transform: translate(-50%, -125%);
+      white-space: nowrap;
+      opacity: 0;
+      transition: opacity 0.12s ease;
+    }
+
+    .atlas-badge {
+      position: absolute;
+      bottom: 10px;
+      left: 12px;
+      z-index: 20;
+      padding: 4px 10px;
+      border-radius: 8px;
+      background-color: rgba(0, 55, 75, 0.78);
+      color: #ffffff;
+      font-size: 0.75rem;
+      font-weight: 700;
+      display: none;
+    }
+
+    /* Meerkeuze 2x2 grid */
+    .mc-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    @media (max-width: 600px) {
+      .mc-grid { grid-template-columns: 1fr; }
+    }
+
+    .mc-btn {
+      padding: 13px 16px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border);
+      background-color: var(--bg-subtle);
+      color: var(--text-main);
+      font-family: 'Montserrat', sans-serif;
+      font-size: 0.92rem;
+      font-weight: 700;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .mc-btn:hover:not(:disabled) {
+      border-color: var(--wico-petrol);
+      background-color: var(--bg-card);
+    }
+
+    .mc-btn.correct {
+      background-color: var(--wico-green);
+      border-color: var(--wico-green);
+      color: #ffffff;
+    }
+
+    .mc-btn.wrong {
+      background-color: var(--wico-red);
+      border-color: var(--wico-red);
+      color: #ffffff;
+    }
+
+    /* Zelf typen formulier */
+    .type-form {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .type-input {
+      flex: 1;
+      min-width: 220px;
+      padding: 12px 16px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border);
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      font-size: 0.95rem;
+      font-weight: 500;
+      outline: none;
+    }
+
+    .type-input:focus {
+      border-color: var(--wico-petrol);
+      box-shadow: 0 0 0 3px rgba(0, 96, 110, 0.15);
+    }
+
+    /* Legende onder de kaart */
+    .map-legend {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      padding-top: 2px;
+    }
+
+    .legend-items {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* =====================================================================
+       6. VOLLEDIGE TE KENNEN LIJST (UITKLAPBAAR & PRINTVRIENDELIJK)
+       ===================================================================== */
+    .study-list-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px 20px;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 28px;
+    }
+
+    .study-list-card summary {
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 800;
+      font-size: 1rem;
+      color: var(--text-main);
+    }
+
+    .study-list-card summary::-webkit-details-marker { display: none; }
+
+    .study-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 14px;
+      margin-top: 16px;
+    }
+
+    .study-cat-box {
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+
+    .study-cat-box h4 {
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--wico-petrol);
+      margin-bottom: 8px;
+    }
+
+    [data-theme="dark"] .study-cat-box h4 { color: #5eead4; }
+
+    .study-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .study-tag {
+      padding: 4px 9px;
+      border-radius: 8px;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      font-size: 0.8rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .study-tag:hover {
+      border-color: var(--wico-petrol);
+      color: var(--wico-petrol);
+    }
+
+    /* =====================================================================
+       7. EINDOVERZICHT MODAL
+       ===================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background-color: rgba(11, 22, 30, 0.65);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      max-width: 520px;
+      width: 100%;
+      padding: 24px;
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 12px;
+    }
+
+    .modal-head h3 {
+      font-size: 1.25rem;
+      color: var(--wico-petrol);
+    }
+
+    .modal-stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      text-align: center;
+    }
+
+    @media (max-width: 500px) {
+      .modal-stats { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .modal-stat-box {
+      background-color: var(--bg-subtle);
+      border-radius: 12px;
+      padding: 10px 8px;
+    }
+
+    .modal-stat-box small {
+      display: block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .modal-stat-box strong {
+      font-family: 'Montserrat', sans-serif;
+      font-size: 1.25rem;
+      color: var(--text-main);
+    }
+
+    .missed-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .missed-list li {
+      padding: 4px 10px;
+      border-radius: 8px;
+      background-color: rgba(231, 48, 47, 0.12);
+      color: var(--wico-red);
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+
+    .modal-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding-top: 6px;
+    }
+
+    .modal-actions button {
+      flex: 1;
+      padding: 11px 16px;
+      border-radius: 12px;
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+      border: none;
+    }
+
+    /* =====================================================================
+       8. FOOTER & PRINTSTIJLEN
+       ===================================================================== */
+    .site-footer {
+      border-top: 1px solid var(--border);
+      background-color: var(--bg-card);
+      padding: 18px 0;
+      margin-top: auto;
+      font-size: 0.84rem;
+      color: var(--text-muted);
+    }
+
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .hidden { display: none !important; }
+
+    @media print {
+      .topbar-actions, .settings-card, .filter-bar, .arena-card, .search-pill, .zoom-controls {
+        display: none !important;
+      }
+      body {
+        background: #ffffff !important;
+        color: #000000 !important;
+      }
+      .study-list-card {
+        border: none;
+        box-shadow: none;
+        padding: 0;
+      }
+      .study-cat-box {
+        break-inside: avoid;
+        background: #ffffff;
+        border: 1px solid #cccccc;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- =======================================================================
+       STICKY HEADER (TOP BAR)
+       ======================================================================= -->
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="wico-badge" aria-label="WICO">
+          WI<span>CO</span><span class="wico-dot"></span>
+        </div>
+        <div class="brand-meta">
+          <strong>Campus Neerpelt</strong>
+          <span>Aardrijkskunde</span>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button class="pill-btn" onclick="printStudyList()" title="Print de volledige te kennen lijst">
+          ⎙ Print
+        </button>
+        <button class="pill-btn" id="theme-toggle-btn" onclick="toggleTheme()" title="Wissel licht/donker thema">
+          ☾ Donker
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- =======================================================================
+       HERO-SECTIE (2 KOLOMMEN)
+       ======================================================================= -->
+  <section class="hero">
+    <div class="container hero-grid">
+      <!-- Linkerkolom -->
+      <div class="hero-left">
+        <div class="kicker">Parate kaartkennis · Aardrijkskunde</div>
+        <h1 class="hero-title">Wat je moet <em>kennen</em></h1>
+        <p class="hero-subtitle">
+          Kies rechts jouw kaart en spelvorm en oefen alle te kennen lijnen, punten en vlakken op een blinde kaart — zonder atlas.
+        </p>
+
+        <!-- Pilvormige zoekbalk met sneltoets '/' -->
+        <div class="search-pill">
+          <span class="search-icon">🔍</span>
+          <input
+            type="text"
+            id="global-search"
+            placeholder="Zoek een element op de kaart of in de leerlijst..."
+            autocomplete="off"
+          />
+          <kbd class="search-kbd" id="search-kbd">/</kbd>
+          <button class="search-clear" id="search-clear" onclick="clearSearch()" title="Wis zoekopdracht">×</button>
+        </div>
+      </div>
+
+      <!-- Rechterkolom: Spelinstellingen card -->
+      <aside class="settings-card">
+        <div class="settings-header">
+          <h2><span class="check-icon">✓</span> Spelinstellingen</h2>
+          <button class="text-link-btn" onclick="resetAllFilters()">Toon alles</button>
+        </div>
+
+        <!-- 1. Kaart -->
+        <div class="setting-group">
+          <span class="setting-label">1. Kaart</span>
+          <div class="chip-row" id="map-chips">
+            <button class="chip" data-map="wereld" onclick="switchMap('wereld')"><span class="chip-check">✓</span> A. Wereldkaart</button>
+            <button class="chip" data-map="europa" onclick="switchMap('europa')"><span class="chip-check">✓</span> B. Europa</button>
+            <button class="chip" data-map="belgie" onclick="switchMap('belgie')"><span class="chip-check">✓</span> C. België</button>
+          </div>
+        </div>
+
+        <!-- 2. Spelvorm -->
+        <div class="setting-group">
+          <span class="setting-label">2. Spelvorm</span>
+          <div class="chip-row" id="mode-chips">
+            <button class="chip" data-mode="wijsaan" onclick="switchMode('wijsaan')"><span class="chip-check">✓</span> 🎯 Wijs aan</button>
+            <button class="chip" data-mode="meerkeuze" onclick="switchMode('meerkeuze')"><span class="chip-check">✓</span> ✍️ Meerkeuze</button>
+            <button class="chip" data-mode="typen" onclick="switchMode('typen')"><span class="chip-check">✓</span> ⌨️ Zelf typen</button>
+            <button class="chip" data-mode="verkennen" onclick="switchMode('verkennen')"><span class="chip-check">✓</span> 🔍 Verkennen</button>
+          </div>
+        </div>
+
+        <!-- 3. Rondelengte -->
+        <div class="setting-group" id="round-length-group">
+          <span class="setting-label">3. Rondelengte</span>
+          <div class="chip-row" id="length-chips">
+            <button class="chip" data-len="10" onclick="setRoundLength(10)"><span class="chip-check">✓</span> 10</button>
+            <button class="chip" data-len="20" onclick="setRoundLength(20)"><span class="chip-check">✓</span> 20</button>
+            <button class="chip" data-len="all" onclick="setRoundLength('all')"><span class="chip-check">✓</span> Alle</button>
+            <button class="start-round-btn" onclick="startNewRound()">▶ Start / Herstart ronde</button>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- =======================================================================
+       HOOFDINHOUD
+       ======================================================================= -->
+  <main class="container">
+
+    <!-- FILTERBALK DIRECT ONDER DE HERO -->
+    <section class="filter-bar" aria-label="Categoriefilters">
+      <div class="filter-cats" id="category-chips"></div>
+      <div class="filter-meta">
+        <span class="meta-pill" id="element-counter">0 elementen</span>
+        <span class="meta-pill score-pill" id="live-score-pill">Score: 0 · 🔥 0</span>
+        <button class="reset-filters-btn" onclick="resetAllFilters()">✕ Wis alle filters</button>
+      </div>
+    </section>
+
+    <!-- HOOFDPANEEL: INTERACTIEVE BLINDE KAART & SPELARENA -->
+    <section class="arena-card">
+      <div class="arena-header">
+        <div class="arena-top-row">
+          <div class="prompt-block">
+            <div class="prompt-badges">
+              <span class="cat-badge" id="prompt-cat-badge">Start</span>
+              <span class="prompt-sub" id="prompt-sub">Klik op de juiste plaats op de blinde kaart</span>
+            </div>
+            <h2 class="prompt-title" id="prompt-title">Kaart wordt voorbereid...</h2>
+          </div>
+
+          <div class="arena-stats-actions" id="game-stats-box">
+            <span class="stat-badge" id="stat-progress">1 / 10</span>
+            <span class="stat-badge" id="stat-acc">🎯 100%</span>
+            <span class="stat-badge" id="stat-timer">⏱️ 00:00</span>
+            <button class="action-btn" id="btn-hint" onclick="useHint()">💡 Hint</button>
+            <button class="action-btn primary" onclick="startNewRound()">↻ Nieuwe ronde</button>
+          </div>
+        </div>
+
+        <div class="progress-track" id="progress-track">
+          <div class="progress-fill" id="progress-fill"></div>
+        </div>
+
+        <div class="feedback-row">
+          <div class="feedback-pill" id="feedback-pill"></div>
+          <button class="action-btn success hidden" id="btn-next" onclick="nextQuestion()">Volgende vraag →</button>
+        </div>
+      </div>
+
+      <!-- Interactieve SVG-Vector-Kaart -->
+      <div class="map-stage" id="map-stage">
+        <div class="map-loader" id="map-loader">
+          <div class="spinner"></div>
+          <span id="loader-text">Kaart laden...</span>
+        </div>
+
+        <svg id="map-svg" viewBox="0 0 960 540" preserveAspectRatio="xMidYMid meet"></svg>
+        <div id="map-tooltip"></div>
+
+        <!-- Zoomknoppen -->
+        <div class="zoom-controls">
+          <button class="zoom-btn" onclick="zoomBy(1.45)" title="Zoom in">+</button>
+          <button class="zoom-btn" onclick="zoomBy(1 / 1.45)" title="Zoom uit">−</button>
+          <button class="zoom-btn reset-btn" onclick="resetZoom()" title="Reset weergave">🎯 Reset</button>
+        </div>
+
+        <div class="atlas-badge" id="atlas-badge">Offline fallback-kaart actief</div>
+      </div>
+
+      <!-- Meerkeuze 2x2 Grid -->
+      <div class="mc-grid hidden" id="mc-grid"></div>
+
+      <!-- Zelf typen formulier -->
+      <form class="type-form hidden" id="type-form" onsubmit="submitTypedAnswer(event)">
+        <input
+          type="text"
+          id="type-input"
+          class="type-input"
+          placeholder="Typ de naam van het rood aangeduide element en druk op Enter..."
+          autocomplete="off"
+        />
+        <button type="submit" class="action-btn primary" style="padding: 12px 22px;">Controleer</button>
+      </form>
+
+      <!-- Legende -->
+      <div class="map-legend">
+        <div class="legend-items">
+          <span class="legend-item"><span style="width:10px;height:10px;border-radius:50%;background:#00606e;display:inline-block;"></span> Steden / Punten</span>
+          <span class="legend-item"><span style="width:16px;height:4px;border-radius:2px;background:#0284c7;display:inline-block;"></span> Rivieren</span>
+          <span class="legend-item"><span style="width:16px;height:4px;border-radius:2px;background:#d97706;display:inline-block;"></span> Autosnelwegen</span>
+          <span class="legend-item"><span style="width:16px;height:5px;border-radius:2px;background:#92400e;display:inline-block;"></span> Bergketens</span>
+          <span class="legend-item"><span style="width:16px;border-top:2px dashed #64748b;display:inline-block;"></span> Coördinaten</span>
+        </div>
+        <span>Blinde vector-kaart · Zonder atlas</span>
+      </div>
+    </section>
+
+    <!-- VOLLEDIGE TE KENNEN LIJST (UITKLAPBAAR & PRINTVRIENDELIJK) -->
+    <details class="study-list-card" id="study-list-details">
+      <summary>
+        <span>📋 Volledige te kennen lijst — <span id="study-list-map-name">A. Wereldkaart</span></span>
+        <span style="font-size:0.82rem; color:var(--wico-petrol);">Klik om uit/in te klappen ▾</span>
+      </summary>
+      <div class="study-grid" id="study-list-grid"></div>
+    </details>
+  </main>
+
+  <!-- =======================================================================
+       FOOTER
+       ======================================================================= -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div><strong>WICO Campus Neerpelt</strong> · Vakgroep Aardrijkskunde</div>
+      <div>Parate kaartkennis · Referentiekaarten zonder atlas</div>
+    </div>
+  </footer>
+
+  <!-- =======================================================================
+       EINDOVERZICHT MODAL
+       ======================================================================= -->
+  <div class="modal-backdrop" id="summary-modal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <h3>Ronde voltooid! 🎉</h3>
+          <span style="font-size:0.85rem; color:var(--text-muted);" id="sum-subtitle">Goed gewerkt!</span>
+        </div>
+        <button class="pill-btn" onclick="closeSummaryModal()" style="padding:4px 10px;">✕</button>
+      </div>
+
+      <div class="modal-stats">
+        <div class="modal-stat-box">
+          <small>Score</small>
+          <strong id="sum-score" style="color:var(--wico-petrol);">0</strong>
+        </div>
+        <div class="modal-stat-box">
+          <small>Juist</small>
+          <strong id="sum-acc" style="color:var(--wico-green);">0%</strong>
+        </div>
+        <div class="modal-stat-box">
+          <small>Tijd</small>
+          <strong id="sum-time">00:00</strong>
+        </div>
+        <div class="modal-stat-box">
+          <small>Reeks</small>
+          <strong id="sum-streak" style="color:var(--wico-amber);">🔥 0</strong>
+        </div>
+      </div>
+
+      <div id="sum-missed-wrap" class="hidden">
+        <h4 style="font-size:0.85rem; color:var(--wico-red); margin-bottom:8px;">Fout beantwoorde of overgeslagen elementen:</h4>
+        <ul class="missed-list" id="sum-missed-list"></ul>
+      </div>
+
+      <div class="modal-actions">
+        <button id="btn-practice-missed" class="hidden" onclick="practiceMissedOnly()" style="background-color:var(--wico-red); color:#ffffff;">
+          🎯 Oefen enkel fouten
+        </button>
+        <button onclick="closeSummaryModal(); startNewRound();" style="background-color:var(--wico-petrol); color:#ffffff;">
+          ↻ Nieuwe ronde
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. VOLLEDIGE GEOGRAFISCHE DATASET (ALLE ELEMENTEN UIT DE BIJLAGE)
+    // =========================================================================
+    const MAPS_DATA = {
+      wereld: {
+        title: 'A. Wereldkaart',
+        categories: [
+          'Continenten',
+          'Werelddelen',
+          'Geografisch coördinatenstelsel',
+          'Oceanen en zeeën',
+          'Bergketens',
+          'Rivieren',
+          'Landen',
+          'Steden'
+        ],
+        items: [
+          // Continenten (6)
+          { id: 'w-cont-na', name: 'N-Amerika', aliases: ['noord-amerika', 'noord amerika', 'n amerika'], category: 'Continenten', type: 'area', coords: [[-165,66],[-130,70],[-60,65],[-75,25],[-83,10],[-95,15],[-115,28],[-140,58],[-165,66]] },
+          { id: 'w-cont-za', name: 'Z-Amerika', aliases: ['zuid-amerika', 'zuid amerika', 'z amerika'], category: 'Continenten', type: 'area', coords: [[-78,10],[-50,5],[-35,-8],[-55,-35],[-68,-55],[-75,-45],[-80,-5],[-78,10]] },
+          { id: 'w-cont-eur', name: 'Eurazië', aliases: ['eurazie'], category: 'Continenten', type: 'area', coords: [[-9,36],[-5,58],[28,71],[170,66],[140,35],[105,8],[77,8],[36,35],[-9,36]] },
+          { id: 'w-cont-aus', name: 'Australië', aliases: ['australie'], category: 'Continenten', type: 'area', coords: [[114,-22],[130,-11],[148,-18],[153,-28],[147,-39],[115,-35],[114,-22]] },
+          { id: 'w-cont-afr', name: 'Afrika', aliases: [], category: 'Continenten', type: 'area', coords: [[-17,15],[-10,35],[32,32],[51,12],[40,-15],[20,-35],[12,-15],[-17,15]] },
+          { id: 'w-cont-ant', name: 'Antarctica', aliases: [], category: 'Continenten', type: 'area', coords: [[-175,-74],[-60,-65],[0,-70],[70,-68],[165,-72],[175,-84],[-175,-84],[-175,-74]] },
+
+          // Werelddelen (6)
+          { id: 'w-wd-afr', name: 'Afrika', aliases: [], category: 'Werelddelen', type: 'area', coords: [[-17,15],[-10,35],[32,32],[51,12],[40,-15],[20,-35],[12,-15],[-17,15]] },
+          { id: 'w-wd-am', name: 'Amerika', aliases: [], category: 'Werelddelen', type: 'area', coords: [[-165,66],[-60,65],[-75,25],[-35,-8],[-68,-55],[-80,-5],[-115,28],[-165,66]] },
+          { id: 'w-wd-eu', name: 'Europa', aliases: [], category: 'Werelddelen', type: 'area', coords: [[-9,36],[-5,58],[28,71],[60,68],[50,45],[26,36],[-9,36]] },
+          { id: 'w-wd-ant', name: 'Antarctica', aliases: [], category: 'Werelddelen', type: 'area', coords: [[-175,-74],[-60,-65],[0,-70],[70,-68],[165,-72],[175,-84],[-175,-84],[-175,-74]] },
+          { id: 'w-wd-oc', name: 'Oceanië', aliases: ['oceanie'], category: 'Werelddelen', type: 'area', coords: [[112,-10],[178,-5],[178,-47],[112,-42],[112,-10]] },
+          { id: 'w-wd-az', name: 'Azië', aliases: ['azie'], category: 'Werelddelen', type: 'area', coords: [[60,68],[170,66],[140,35],[105,8],[77,8],[36,35],[50,45],[60,68]] },
+
+          // Geografisch coördinatenstelsel (8)
+          { id: 'w-co-ev', name: 'Evenaar', aliases: ['equator'], note: '0° breedtegraad', category: 'Geografisch coördinatenstelsel', type: 'coordline', coordType: 'parallel', coordVal: 0, lineStyle: 'solid', labelPos: [0, 0] },
+          { id: 'w-co-npc', name: 'Noordpoolcirkel', aliases: [], note: '66,5° N', category: 'Geografisch coördinatenstelsel', type: 'coordline', coordType: 'parallel', coordVal: 66.5634, lineStyle: 'polar', labelPos: [20, 66.5634] },
+          { id: 'w-co-zpc', name: 'Zuidpoolcirkel', aliases: [], note: '66,5° Z', category: 'Geografisch coördinatenstelsel', type: 'coordline', coordType: 'parallel', coordVal: -66.5634, lineStyle: 'polar', labelPos: [0, -66.5634] },
+          { id: 'w-co-kr', name: 'Kreeftskeerkring', aliases: [], note: '23,5° N', category: 'Geografisch coördinatenstelsel', type: 'coordline', coordType: 'parallel', coordVal: 23.4366, lineStyle: 'tropic', labelPos: [15, 23.4366] },
+          { id: 'w-co-st', name: 'Steenbokskeerkring', aliases: [], note: '23,5° Z', category: 'Geografisch coördinatenstelsel', type: 'coordline', coordType: 'parallel', coordVal: -23.4366, lineStyle: 'tropic', labelPos: [15, -23.4366] },
+          { id: 'w-co-nm', name: 'Nulmeridiaan', aliases: ['greenwich', 'meridiaan van greenwich'], note: '0° lengtegraad', category: 'Geografisch coördinatenstelsel', type: 'coordline', coordType: 'meridian', coordVal: 0, lineStyle: 'meridian', labelPos: [0, 12] },
+          { id: 'w-co-np', name: 'Noordpool', aliases: [], note: '90° N', category: 'Geografisch coördinatenstelsel', type: 'point', coords: [0, 89.5] },
+          { id: 'w-co-zp', name: 'Zuidpool', aliases: [], note: '90° Z', category: 'Geografisch coördinatenstelsel', type: 'point', coords: [0, -89.5] },
+
+          // Oceanen en zeeën (4)
+          { id: 'w-oc-atl', name: 'Atlantische Oceaan', aliases: ['atlantische'], category: 'Oceanen en zeeën', type: 'sea', coords: [[-48,52],[-15,52],[10,-45],[-50,-45],[-48,52]] },
+          { id: 'w-oc-sti', name: 'Stille Oceaan', aliases: ['grote oceaan', 'pacifische oceaan'], category: 'Oceanen en zeeën', type: 'sea', coords: [[-175,48],[-115,48],[-88,-45],[-175,-45],[-175,48]] },
+          { id: 'w-oc-ind', name: 'Indische Oceaan', aliases: ['indische'], category: 'Oceanen en zeeën', type: 'sea', coords: [[48,15],[100,15],[110,-42],[38,-42],[48,15]] },
+          { id: 'w-oc-nij', name: 'Noordelijke IJszee', aliases: ['noordelijke ijszee', 'arctische oceaan'], category: 'Oceanen en zeeën', type: 'sea', coords: [[-165,72],[175,72],[175,85],[-165,85],[-165,72]] },
+
+          // Bergketens (6)
+          { id: 'w-bg-and', name: 'Andes', aliases: ['andesgebergte'], category: 'Bergketens', type: 'mountain', coords: [[-75,8],[-79,-5],[-70,-18],[-70,-33],[-73,-52]] },
+          { id: 'w-bg-roc', name: 'Rocky Mountains', aliases: ['rockies'], category: 'Bergketens', type: 'mountain', coords: [[-126,60],[-116,50],[-106,40],[-105,32]] },
+          { id: 'w-bg-him', name: 'Himalaya', aliases: ['himalayagebergte'], category: 'Bergketens', type: 'mountain', coords: [[74,35],[81,30],[87,27.8],[95,27.5]] },
+          { id: 'w-bg-atl', name: 'Atlasgebergte', aliases: ['atlas'], category: 'Bergketens', type: 'mountain', coords: [[-8,31],[-4,33],[2,35],[9,36]] },
+          { id: 'w-bg-oer', name: 'Oeral', aliases: ['oeralgebergte'], category: 'Bergketens', type: 'mountain', coords: [[65,67],[59,60],[58,54],[58,51]] },
+          { id: 'w-bg-afh', name: 'Afrikaans Hoogland', aliases: ['oost-afrikaans hoogland'], category: 'Bergketens', type: 'mountain', coords: [[39,10],[36,0],[34,-10],[30,-22],[27,-30]] },
+
+          // Rivieren (8)
+          { id: 'w-riv-ama', name: 'Amazone', aliases: ['amazonerivier'], category: 'Rivieren', type: 'river', coords: [[-73.5,-4.5],[-65,-3.5],[-60,-3],[-52,-1.5],[-49,0]] },
+          { id: 'w-riv-nij', name: 'Nijl', aliases: [], category: 'Rivieren', type: 'river', coords: [[33,0.5],[31.5,5],[32.5,15.6],[32.9,24],[31,31.2]] },
+          { id: 'w-riv-mis', name: 'Mississippi', aliases: [], category: 'Rivieren', type: 'river', coords: [[-95,47],[-91,41],[-90,35],[-89.3,29.2]] },
+          { id: 'w-riv-kon', name: 'Kongo', aliases: ['congo', 'kongostroom'], category: 'Rivieren', type: 'river', coords: [[26,-6],[25.2,0.5],[21,2],[15.3,-4.3],[12.4,-6]] },
+          { id: 'w-riv-gan', name: 'Ganges', aliases: [], category: 'Rivieren', type: 'river', coords: [[78.5,30],[80.5,26.5],[83,25.3],[89,22.5]] },
+          { id: 'w-riv-ind', name: 'Indus', aliases: [], category: 'Rivieren', type: 'river', coords: [[76,34],[71,31],[68.5,27],[67.5,24]] },
+          { id: 'w-riv-hoa', name: 'Hoangho (Gele rivier)', aliases: ['hoangho', 'gele rivier', 'huang he'], category: 'Rivieren', type: 'river', coords: [[98,35],[106,39],[110,40.5],[111,35],[115,35],[119,37.8]] },
+          { id: 'w-riv-jan', name: 'Jangtsekiang (Blauwe rivier)', aliases: ['jangtsekiang', 'blauwe rivier', 'yangtze'], category: 'Rivieren', type: 'river', coords: [[94,33],[104,28],[114,30.5],[121.5,31.3]] },
+
+          // Landen (10)
+          { id: 'w-lnd-chn', name: 'China', aliases: [], category: 'Landen', type: 'country', iso: '156', fallbackCoords: [[88,48],[125,48],[120,22],[98,22],[78,35],[88,48]] },
+          { id: 'w-lnd-ind', name: 'India', aliases: [], category: 'Landen', type: 'country', iso: '356', fallbackCoords: [[75,33],[88,28],[88,22],[77.5,8],[69,23],[75,33]] },
+          { id: 'w-lnd-jpn', name: 'Japan', aliases: [], category: 'Landen', type: 'country', iso: '392', fallbackCoords: [[141,44],[146,44],[131,31],[129,31],[136,36],[141,44]] },
+          { id: 'w-lnd-rus', name: 'Rusland', aliases: [], category: 'Landen', type: 'country', iso: '643', fallbackCoords: [[35,68],[170,70],[140,50],[80,50],[40,55],[35,68]] },
+          { id: 'w-lnd-vs', name: 'VS', aliases: ['verenigde staten', 'usa', 'verenigde staten van amerika'], category: 'Landen', type: 'country', iso: '840', fallbackCoords: [[-124,48],[-70,48],[-80,26],[-105,30],[-118,33],[-124,48]] },
+          { id: 'w-lnd-mex', name: 'Mexico', aliases: [], category: 'Landen', type: 'country', iso: '484', fallbackCoords: [[-116,32],[-97,26],[-92,16],[-105,19],[-116,32]] },
+          { id: 'w-lnd-bra', name: 'Brazilië', aliases: ['brazilie'], category: 'Landen', type: 'country', iso: '076', fallbackCoords: [[-65,2],[-35,-5],[-48,-25],[-62,-15],[-65,2]] },
+          { id: 'w-lnd-drc', name: 'DR Congo', aliases: ['congo', 'democratische republiek congo', 'kongo'], category: 'Landen', type: 'country', iso: '180', fallbackCoords: [[18,4],[30,4],[29,-11],[13,-6],[18,4]] },
+          { id: 'w-lnd-aus', name: 'Australië', aliases: ['australie'], category: 'Landen', type: 'country', iso: '036', fallbackCoords: [[130,-12],[147,-18],[147,-37],[115,-34],[115,-20],[130,-12]] },
+          { id: 'w-lnd-bel', name: 'België', aliases: ['belgie'], category: 'Landen', type: 'country', iso: '056', extraMarker: [4.47, 50.85], fallbackCoords: [[2.5,51.5],[6.2,51.5],[6.2,49.5],[2.5,49.5],[2.5,51.5]] },
+
+          // Steden (10)
+          { id: 'w-st-ny', name: 'New York', aliases: ['new york city', 'nyc'], category: 'Steden', type: 'point', coords: [-74.01, 40.71] },
+          { id: 'w-st-wdc', name: 'Washington DC', aliases: ['washington', 'washington d.c.'], category: 'Steden', type: 'point', coords: [-77.04, 38.90] },
+          { id: 'w-st-mex', name: 'Mexico City', aliases: ['mexico-stad', 'mexico stad'], category: 'Steden', type: 'point', coords: [-99.13, 19.43] },
+          { id: 'w-st-rio', name: 'Rio de Janeiro', aliases: ['rio'], category: 'Steden', type: 'point', coords: [-43.17, -22.91] },
+          { id: 'w-st-kin', name: 'Kinshasa', aliases: [], category: 'Steden', type: 'point', coords: [15.31, -4.32] },
+          { id: 'w-st-kaa', name: 'Kaapstad', aliases: ['cape town'], category: 'Steden', type: 'point', coords: [18.42, -33.92] },
+          { id: 'w-st-syd', name: 'Sydney of Canberra', aliases: ['sydney', 'canberra', 'sydney / canberra'], note: 'Canberra staat op de kaart in Zone 3', category: 'Steden', type: 'point', coords: [149.13, -35.28] },
+          { id: 'w-st-bei', name: 'Beijing', aliases: ['peking'], category: 'Steden', type: 'point', coords: [116.40, 39.90] },
+          { id: 'w-st-tok', name: 'Tokyo', aliases: ['tokio'], category: 'Steden', type: 'point', coords: [139.69, 35.68] },
+          { id: 'w-st-la', name: 'Los Angeles', aliases: ['la'], category: 'Steden', type: 'point', coords: [-118.24, 34.05] }
+        ]
+      },
+
+      europa: {
+        title: 'B. Europa',
+        categories: [
+          'Coördinaten',
+          'Steden',
+          'Rivieren',
+          'Bergketens / reliëf',
+          'Zeeën en oceanen',
+          'Landen'
+        ],
+        items: [
+          // Coördinaten (2)
+          { id: 'e-co-nm', name: 'Nulmeridiaan', aliases: ['greenwich'], note: '0° lengtegraad', category: 'Coördinaten', type: 'coordline', coordType: 'meridian', coordVal: 0, lineStyle: 'meridian', lonRange: null, latRange: [30, 75], step: 1, labelPos: [0, 48] },
+          { id: 'e-co-npc', name: 'Noordpoolcirkel', aliases: [], note: '66,5° N', category: 'Coördinaten', type: 'coordline', coordType: 'parallel', coordVal: 66.5634, lineStyle: 'polar', lonRange: [-25, 70], latRange: null, step: 1, labelPos: [20, 66.5634] },
+
+          // Steden (7)
+          { id: 'e-st-mad', name: 'Madrid', aliases: [], category: 'Steden', type: 'point', coords: [-3.70, 40.42] },
+          { id: 'e-st-lon', name: 'Londen', aliases: ['london'], category: 'Steden', type: 'point', coords: [-0.13, 51.51] },
+          { id: 'e-st-par', name: 'Parijs', aliases: ['paris'], category: 'Steden', type: 'point', coords: [2.35, 48.86] },
+          { id: 'e-st-ber', name: 'Berlijn', aliases: ['berlin'], category: 'Steden', type: 'point', coords: [13.40, 52.52] },
+          { id: 'e-st-ath', name: 'Athene', aliases: ['athens'], category: 'Steden', type: 'point', coords: [23.73, 37.98] },
+          { id: 'e-st-mos', name: 'Moskou', aliases: ['moscow'], category: 'Steden', type: 'point', coords: [37.62, 55.76] },
+          { id: 'e-st-bru', name: 'Brussel', aliases: ['brussels'], category: 'Steden', type: 'point', coords: [4.35, 50.85] },
+
+          // Rivieren (4)
+          { id: 'e-riv-rho', name: 'Rhône', aliases: ['rhone'], category: 'Rivieren', type: 'river', coords: [[8.3,46.5],[6.1,46.2],[4.8,45.7],[4.8,43.3]] },
+          { id: 'e-riv-rij', name: 'Rijn', aliases: ['rhine'], category: 'Rivieren', type: 'river', coords: [[9.4,46.6],[7.6,47.6],[8.2,50.0],[6.0,51.8],[4.1,52.0]] },
+          { id: 'e-riv-wol', name: 'Wolga', aliases: ['volga'], category: 'Rivieren', type: 'river', coords: [[32.5,57.2],[44.0,56.3],[50.1,53.2],[44.5,48.7],[48.0,46.0]] },
+          { id: 'e-riv-don', name: 'Donau', aliases: ['danube'], category: 'Rivieren', type: 'river', coords: [[8.5,48.0],[16.4,48.2],[19.0,47.5],[20.5,44.8],[26.0,44.0],[29.6,45.2]] },
+
+          // Bergketens / reliëf (5)
+          { id: 'e-bg-alp', name: 'Alpen', aliases: [], category: 'Bergketens / reliëf', type: 'mountain', coords: [[7.0,44.2],[7.0,45.9],[10.0,46.8],[14.5,47.3]] },
+          { id: 'e-bg-kau', name: 'Kaukasus', aliases: [], category: 'Bergketens / reliëf', type: 'mountain', coords: [[39.5,44.2],[42.5,43.3],[46.0,42.2],[48.5,41.0]] },
+          { id: 'e-bg-pyr', name: 'Pyreneeën', aliases: ['pyreneeen', 'pyreneen'], category: 'Bergketens / reliëf', type: 'mountain', coords: [[-1.7,43.3],[0.5,42.7],[3.1,42.4]] },
+          { id: 'e-bg-oer', name: 'Oeral', aliases: ['oeralgebergte'], category: 'Bergketens / reliëf', type: 'mountain', coords: [[65,67],[59,60],[58,54],[58,51]] },
+          { id: 'e-bg-sca', name: 'Scandinavisch Hoogland', aliases: ['scandinavisch gebergte'], category: 'Bergketens / reliëf', type: 'mountain', coords: [[7.0,59.5],[11.0,63.0],[16.5,67.0],[22.0,69.8]] },
+
+          // Zeeën en oceanen (5)
+          { id: 'e-zee-noo', name: 'Noordzee', aliases: [], category: 'Zeeën en oceanen', type: 'sea', coords: [[-1,59],[6,59],[5,52],[2,52],[-1,59]] },
+          { id: 'e-zee-mid', name: 'Middellandse Zee', aliases: [], category: 'Zeeën en oceanen', type: 'sea', coords: [[0,40],[26,40],[26,34],[-3,35],[0,40]] },
+          { id: 'e-zee-atl', name: 'Atlantische Oceaan', aliases: ['atlantische'], category: 'Zeeën en oceanen', type: 'sea', coords: [[-20,58],[-11,58],[-11,38],[-20,38],[-20,58]] },
+          { id: 'e-zee-zwa', name: 'Zwarte Zee', aliases: [], category: 'Zeeën en oceanen', type: 'sea', coords: [[29,45.5],[39,45.5],[39,41.5],[29,41.5],[29,45.5]] },
+          { id: 'e-zee-oos', name: 'Oostzee', aliases: ['baltische zee'], category: 'Zeeën en oceanen', type: 'sea', coords: [[18,63],[21,63],[20,55],[14,55],[18,63]] },
+
+          // Landen (7)
+          { id: 'e-lnd-spa', name: 'Spanje', aliases: [], category: 'Landen', type: 'country', iso: '724', fallbackCoords: [[-8,43],[2.5,42.5],[-2,36.5],[-7,36.5],[-8,43]] },
+          { id: 'e-lnd-vk', name: 'Verenigd Koninkrijk', aliases: ['vk', 'groot-brittannie', 'engeland'], category: 'Landen', type: 'country', iso: '826', fallbackCoords: [[-6,58],[-1,58],[1,50.5],[-5,50.5],[-6,58]] },
+          { id: 'e-lnd-fra', name: 'Frankrijk', aliases: [], category: 'Landen', type: 'country', iso: '250', fallbackCoords: [[2,50],[7.5,48.5],[6.5,43.3],[-1.5,43.3],[-4,48.5],[2,50]] },
+          { id: 'e-lnd-dui', name: 'Duitsland', aliases: [], category: 'Landen', type: 'country', iso: '276', fallbackCoords: [[8.5,54.5],[14,54],[13,47.8],[7.5,47.8],[8.5,54.5]] },
+          { id: 'e-lnd-gri', name: 'Griekenland', aliases: [], category: 'Landen', type: 'country', iso: '300', fallbackCoords: [[20.5,41],[26,41.3],[25,36.5],[21,37],[20.5,41]] },
+          { id: 'e-lnd-rus', name: 'Rusland', aliases: [], category: 'Landen', type: 'country', iso: '643', fallbackCoords: [[32,66],[58,66],[55,50],[38,50],[32,66]] },
+          { id: 'e-lnd-bel', name: 'België', aliases: ['belgie'], category: 'Landen', type: 'country', iso: '056', fallbackCoords: [[2.6,51.4],[6.1,51.4],[6.1,49.6],[2.6,49.6],[2.6,51.4]] }
+        ]
+      },
+
+      belgie: {
+        title: 'C. België',
+        categories: [
+          'Schoolgemeente',
+          'Steden',
+          'Luchthaven & zeehavens',
+          'Rivieren',
+          'Autosnelwegen'
+        ],
+        items: [
+          // Schoolgemeente (1)
+          { id: 'b-sch-pelt', name: 'Pelt', aliases: ['neerpelt', 'overpelt'], note: 'Onze schoolgemeente (WICO Campus Neerpelt)', iconType: 'star', category: 'Schoolgemeente', type: 'point', coords: [5.42, 51.21] },
+
+          // Steden (12)
+          { id: 'b-st-bru', name: 'Brussel', aliases: [], category: 'Steden', type: 'point', coords: [4.352, 50.850] },
+          { id: 'b-st-brg', name: 'Brugge', aliases: [], category: 'Steden', type: 'point', coords: [3.225, 51.209] },
+          { id: 'b-st-gnt', name: 'Gent', aliases: [], category: 'Steden', type: 'point', coords: [3.717, 51.054] },
+          { id: 'b-st-ant', name: 'Antwerpen', aliases: [], category: 'Steden', type: 'point', coords: [4.402, 51.219] },
+          { id: 'b-st-has', name: 'Hasselt', aliases: [], category: 'Steden', type: 'point', coords: [5.338, 50.931] },
+          { id: 'b-st-leu', name: 'Leuven', aliases: [], category: 'Steden', type: 'point', coords: [4.701, 50.879] },
+          { id: 'b-st-lui', name: 'Luik', aliases: ['liege'], category: 'Steden', type: 'point', coords: [5.567, 50.633] },
+          { id: 'b-st-nam', name: 'Namen', aliases: ['namur'], category: 'Steden', type: 'point', coords: [4.867, 50.467] },
+          { id: 'b-st-aar', name: 'Aarlen', aliases: ['arlon'], category: 'Steden', type: 'point', coords: [5.817, 49.683] },
+          { id: 'b-st-wav', name: 'Waver', aliases: ['wavre'], category: 'Steden', type: 'point', coords: [4.611, 50.717] },
+          { id: 'b-st-ber', name: 'Bergen', aliases: ['mons'], category: 'Steden', type: 'point', coords: [3.956, 50.454] },
+          { id: 'b-st-cha', name: 'Charleroi', aliases: [], category: 'Steden', type: 'point', coords: [4.444, 50.411] },
+
+          // Luchthaven & zeehavens (4)
+          { id: 'b-hv-zav', name: 'Luchthaven van Zaventem', aliases: ['zaventem', 'brussels airport', 'luchthaven zaventem'], iconType: 'plane', category: 'Luchthaven & zeehavens', type: 'point', coords: [4.495, 50.910] },
+          { id: 'b-hv-zee', name: 'Zeehaven van Zeebrugge', aliases: ['zeebrugge', 'haven van zeebrugge'], iconType: 'anchor', category: 'Luchthaven & zeehavens', type: 'point', coords: [3.208, 51.335] },
+          { id: 'b-hv-gnt', name: 'Zeehaven van Gent', aliases: ['haven van gent', 'north sea port'], iconType: 'anchor', category: 'Luchthaven & zeehavens', type: 'point', coords: [3.775, 51.125] },
+          { id: 'b-hv-ant', name: 'Zeehaven van Antwerpen', aliases: ['haven van antwerpen', 'port of antwerp'], iconType: 'anchor', category: 'Luchthaven & zeehavens', type: 'point', coords: [4.335, 51.300] },
+
+          // Rivieren (6)
+          { id: 'b-riv-sch', name: 'Schelde', aliases: [], category: 'Rivieren', type: 'river', coords: [[3.43,50.52],[3.39,50.61],[3.60,50.84],[3.72,51.05],[4.10,51.03],[4.33,51.12],[4.39,51.22],[4.24,51.36]] },
+          { id: 'b-riv-maa', name: 'Maas', aliases: [], category: 'Rivieren', type: 'river', coords: [[4.82,50.15],[4.91,50.26],[4.87,50.46],[5.24,50.52],[5.57,50.63],[5.69,50.78],[5.78,51.05],[5.84,51.15]] },
+          { id: 'b-riv-ijz', name: 'IJzer', aliases: ['yser'], category: 'Rivieren', type: 'river', coords: [[2.60,50.89],[2.78,50.95],[2.86,51.03],[2.75,51.13],[2.72,51.15]] },
+          { id: 'b-riv-lei', name: 'Leie', aliases: [], category: 'Rivieren', type: 'river', coords: [[3.05,50.76],[3.26,50.83],[3.42,50.93],[3.53,50.99],[3.72,51.05]] },
+          { id: 'b-riv-sam', name: 'Samber', aliases: ['sambre'], category: 'Rivieren', type: 'river', coords: [[4.12,50.30],[4.44,50.41],[4.63,50.43],[4.87,50.46]] },
+          { id: 'b-riv-dom', name: 'Dommel', aliases: [], note: 'Stroomt via Peer en Pelt richting Eindhoven', category: 'Rivieren', type: 'river', coords: [[5.46,51.12],[5.44,51.16],[5.43,51.21],[5.44,51.26],[5.46,51.34]] },
+
+          // Autosnelwegen (6)
+          { id: 'b-hw-e40', name: 'E40', aliases: ['a10', 'a3'], note: 'Oostende – Brugge – Gent – Brussel – Leuven – Luik', category: 'Autosnelwegen', type: 'highway', coords: [[2.93,51.22],[3.22,51.17],[3.72,51.02],[4.04,50.92],[4.30,50.87],[4.70,50.87],[5.08,50.78],[5.56,50.67],[6.05,50.68]] },
+          { id: 'b-hw-e17', name: 'E17', aliases: ['a14'], note: 'Kortrijk – Gent – Antwerpen', category: 'Autosnelwegen', type: 'highway', coords: [[3.18,50.77],[3.28,50.82],[3.68,50.99],[4.08,51.12],[4.39,51.20]] },
+          { id: 'b-hw-e313', name: 'E313', aliases: ['a13'], note: 'Antwerpen – Hasselt – Luik', category: 'Autosnelwegen', type: 'highway', coords: [[4.45,51.21],[4.80,51.16],[5.12,51.05],[5.34,50.91],[5.50,50.78],[5.56,50.67]] },
+          { id: 'b-hw-e314', name: 'E314', aliases: ['a2'], note: 'Leuven – Hasselt/Genk – grens', category: 'Autosnelwegen', type: 'highway', coords: [[4.71,50.89],[4.85,50.96],[5.15,50.98],[5.37,50.99],[5.52,50.99],[5.72,50.96]] },
+          { id: 'b-hw-e411', name: 'E411', aliases: ['a4'], note: 'Brussel – Waver – Namen – Aarlen', category: 'Autosnelwegen', type: 'highway', coords: [[4.44,50.81],[4.61,50.72],[4.87,50.52],[5.12,50.28],[5.38,50.00],[5.82,49.68],[5.89,49.64]] },
+          { id: 'b-hw-e19', name: 'E19', aliases: ['a1', 'a7'], note: 'Antwerpen – Brussel – Bergen – grens', category: 'Autosnelwegen', type: 'highway', coords: [[4.74,51.45],[4.44,51.22],[4.46,51.03],[4.42,50.85],[4.28,50.68],[3.96,50.47],[3.70,50.39]] }
+        ]
+      }
+    };
+
+    // =========================================================================
+    // 2. APPLICATIE-STATE & D3 VARIABELEN
+    // =========================================================================
+    const SVG_W = 960;
+    const SVG_H = 540;
+
+    let atlasCache = { '110m': null, '50m': null };
+    let currentFeatures = [];
+    let currentCountriesByIso = {};
+
+    let svg, defsEl, zoomBehavior, rootG, baseLayerG, interactiveLayerG, labelLayerG;
+    let currentProjection = null;
+    let currentPath = null;
+
+    let state = {
+      mapKey: 'wereld',
+      mode: 'wijsaan', // 'wijsaan' | 'meerkeuze' | 'typen' | 'verkennen'
+      roundLength: 10, // 10 | 20 | 'all'
+      selectedCategories: new Set(),
+      searchQuery: '',
+
+      queue: [],
+      currentIndex: 0,
+      score: 0,
+      streak: 0,
+      bestStreak: 0,
+      correctCount: 0,
+      answeredCount: 0,
+      attemptsOnCurrent: 0,
+      missedItems: [],
+      questionLocked: false,
+      timerSeconds: 0,
+      timerInterval: null
+    };
+
+    // =========================================================================
+    // 3. INITIALISATIE MET GEGARANDEERDE FOUTAFHANDELING (NOOIT HANGEN)
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      init();
+    });
+
+    async function init() {
+      try {
+        initTheme();
+        initSearchListeners();
+        selectAllCategories();
+        updateSettingsChipsUI();
+        renderCategoryChips();
+        renderStudyList();
+
+        if (typeof d3 === 'undefined') {
+          showFatalFallback('D3.js kon niet worden geladen (controleer je internetverbinding of firewall).');
+          return;
+        }
+
+        initSvg();
+
+        // 1. Laad eerst snel 110m (met 3.5s timeout + unpkg fallback + inline fallback)
+        const atlas110 = await loadAtlasResolution('110m');
+        applyAtlas(atlas110);
+        renderMapAndStart();
+
+        // 2. Laad 50m stilletjes op de achtergrond voor hogere resolutie bij Europa/België
+        loadAtlasResolution('50m').then(atlas50 => {
+          if (atlas50 && !atlas50.fallback && (state.mapKey === 'europa' || state.mapKey === 'belgie')) {
+            applyAtlas(atlas50);
+            buildBaseMap();
+            if (state.mode === 'verkennen') {
+              renderExploreMap();
+            } else if (state.queue.length > 0 && state.currentIndex < state.queue.length) {
+              const target = state.queue[state.currentIndex];
+              if (state.mode === 'wijsaan') renderWijsAanMap(target);
+              else renderHighlightMap(target);
+            }
+          }
+        }).catch(() => {});
+      } catch (err) {
+        console.error('Fout tijdens initialisatie:', err);
+        const fb = buildFallbackAtlas();
+        applyAtlas(fb);
+        try {
+          if (typeof d3 !== 'undefined') {
+            if (!svg) initSvg();
+            renderMapAndStart();
+          }
+        } catch (e2) {
+          console.error(e2);
+        }
+      } finally {
+        hideLoader();
+      }
+    }
+
+    function hideLoader() {
+      const loader = document.getElementById('map-loader');
+      if (loader) loader.classList.add('hidden');
+    }
+
+    function showFatalFallback(msg) {
+      hideLoader();
+      document.getElementById('prompt-title').textContent = 'Kaartbibliotheek niet beschikbaar';
+      document.getElementById('prompt-sub').textContent = msg;
+      const stage = document.getElementById('map-stage');
+      stage.innerHTML = `<div style="display:flex;align-items:center;justify-content:center;height:100%;padding:24px;text-align:center;color:var(--text-main);font-weight:700;">${msg}</div>`;
+    }
+
+    // =========================================================================
+    // 4. THEMA, PRINT, ZOEKEN & INSTELLINGEN/FILTERS
+    // =========================================================================
+    function initTheme() {
+      const saved = localStorage.getItem('wico-kaart-theme') || 'light';
+      applyTheme(saved);
+    }
+
+    function applyTheme(theme) {
+      document.documentElement.setAttribute('data-theme', theme);
+      const btn = document.getElementById('theme-toggle-btn');
+      if (btn) btn.textContent = theme === 'dark' ? '☀ Licht' : '☾ Donker';
+      localStorage.setItem('wico-kaart-theme', theme);
+    }
+
+    function toggleTheme() {
+      const curr = document.documentElement.getAttribute('data-theme');
+      applyTheme(curr === 'dark' ? 'light' : 'dark');
+    }
+
+    function printStudyList() {
+      document.getElementById('study-list-details').open = true;
+      setTimeout(() => window.print(), 100);
+    }
+
+    function initSearchListeners() {
+      const input = document.getElementById('global-search');
+      const kbd = document.getElementById('search-kbd');
+      const clearBtn = document.getElementById('search-clear');
+
+      input.addEventListener('input', (e) => {
+        state.searchQuery = e.target.value.trim();
+        const hasVal = state.searchQuery.length > 0;
+        kbd.style.display = hasVal ? 'none' : 'inline-block';
+        clearBtn.classList.toggle('visible', hasVal);
+        renderStudyList();
+        if (state.mode === 'verkennen') {
+          highlightSearchOnExploreMap();
+        }
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === '/' && document.activeElement.tagName !== 'INPUT') {
+          e.preventDefault();
+          input.focus();
+        }
+      });
+    }
+
+    function clearSearch() {
+      const input = document.getElementById('global-search');
+      input.value = '';
+      state.searchQuery = '';
+      document.getElementById('search-kbd').style.display = 'inline-block';
+      document.getElementById('search-clear').classList.remove('visible');
+      renderStudyList();
+      if (state.mode === 'verkennen') {
+        renderExploreMap();
+      }
+    }
+
+    function selectAllCategories() {
+      state.selectedCategories = new Set(MAPS_DATA[state.mapKey].categories);
+    }
+
+    function getFilteredItems() {
+      const all = MAPS_DATA[state.mapKey].items;
+      return all.filter(it => state.selectedCategories.has(it.category));
+    }
+
+    function updateSettingsChipsUI() {
+      document.querySelectorAll('#map-chips .chip').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.map === state.mapKey);
+      });
+      document.querySelectorAll('#mode-chips .chip').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.mode === state.mode);
+      });
+      document.querySelectorAll('#length-chips .chip').forEach(btn => {
+        btn.classList.toggle('active', String(btn.dataset.len) === String(state.roundLength));
+      });
+    }
+
+    function renderCategoryChips() {
+      const container = document.getElementById('category-chips');
+      const cats = MAPS_DATA[state.mapKey].categories;
+      const allSelected = state.selectedCategories.size === cats.length;
+
+      let html = `<button class="chip ${allSelected ? 'active' : ''}" onclick="toggleAllCategories()"><span class="chip-check">✓</span> Alle</button>`;
+      cats.forEach(cat => {
+        const active = state.selectedCategories.has(cat);
+        const safeCat = cat.replace(/'/g, "\\'");
+        html += `<button class="chip ${active ? 'active' : ''}" onclick="toggleCategory('${safeCat}')"><span class="chip-check">✓</span> ${cat}</button>`;
+      });
+      container.innerHTML = html;
+
+      const count = getFilteredItems().length;
+      const total = MAPS_DATA[state.mapKey].items.length;
+      document.getElementById('element-counter').textContent = `${count} van ${total} elementen`;
+    }
+
+    function toggleAllCategories() {
+      selectAllCategories();
+      renderCategoryChips();
+      renderStudyList();
+      refreshMode();
+    }
+
+    function toggleCategory(cat) {
+      const cats = MAPS_DATA[state.mapKey].categories;
+      if (state.selectedCategories.size === cats.length) {
+        state.selectedCategories = new Set([cat]);
+      } else if (state.selectedCategories.has(cat)) {
+        state.selectedCategories.delete(cat);
+        if (state.selectedCategories.size === 0) selectAllCategories();
+      } else {
+        state.selectedCategories.add(cat);
+      }
+      renderCategoryChips();
+      renderStudyList();
+      refreshMode();
+    }
+
+    function switchMap(mapKey) {
+      if (state.mapKey === mapKey) return;
+      state.mapKey = mapKey;
+      selectAllCategories();
+      updateSettingsChipsUI();
+      renderCategoryChips();
+      renderStudyList();
+
+      const preferredAtlas = (mapKey === 'wereld')
+        ? (atlasCache['110m'] || buildFallbackAtlas())
+        : (atlasCache['50m'] || atlasCache['110m'] || buildFallbackAtlas());
+
+      applyAtlas(preferredAtlas);
+      renderMapAndStart();
+    }
+
+    function switchMode(mode) {
+      if (state.mode === mode) return;
+      state.mode = mode;
+      updateSettingsChipsUI();
+      refreshMode();
+    }
+
+    function setRoundLength(len) {
+      state.roundLength = len;
+      updateSettingsChipsUI();
+      if (state.mode !== 'verkennen') {
+        startNewRound();
+      }
+    }
+
+    function resetAllFilters() {
+      clearSearch();
+      selectAllCategories();
+      renderCategoryChips();
+      renderStudyList();
+      refreshMode();
+    }
+
+    function renderStudyList() {
+      const mapData = MAPS_DATA[state.mapKey];
+      document.getElementById('study-list-map-name').textContent = mapData.title;
+      const grid = document.getElementById('study-list-grid');
+      const q = normalizeText(state.searchQuery);
+
+      let html = '';
+      mapData.categories.forEach(cat => {
+        if (!state.selectedCategories.has(cat)) return;
+        const items = mapData.items.filter(it => {
+          if (it.category !== cat) return false;
+          if (!q) return true;
+          return normalizeText(it.name).includes(q) || (it.aliases || []).some(a => normalizeText(a).includes(q));
+        });
+        if (items.length === 0) return;
+
+        html += `<div class="study-cat-box">
+          <h4>${cat} (${items.length})</h4>
+          <div class="study-tags">
+            ${items.map(it => `<button class="study-tag" onclick="jumpToStudyItem('${it.id}')">${it.name}</button>`).join('')}
+          </div>
+        </div>`;
+      });
+
+      grid.innerHTML = html || '<p style="color:var(--text-muted);font-size:0.9rem;">Geen elementen gevonden voor deze zoekopdracht.</p>';
+    }
+
+    function jumpToStudyItem(itemId) {
+      const item = MAPS_DATA[state.mapKey].items.find(i => i.id === itemId);
+      if (!item) return;
+      state.mode = 'verkennen';
+      updateSettingsChipsUI();
+      refreshMode();
+      updateItemStatus(item, 'target');
+      labelLayerG.selectAll('*').remove();
+      drawMapBadgeLabel(item, item.name, true);
+      document.getElementById('prompt-cat-badge').textContent = item.category;
+      document.getElementById('prompt-title').textContent = item.name;
+      document.getElementById('prompt-sub').textContent = item.note || 'Geselecteerd vanuit de leerlijst';
+      document.getElementById('map-stage').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    // =========================================================================
+    // 5. D3 VECTOR-KAARTEN, FETCH MET TIMEOUT & INLINE GEOJSON FALLBACK
+    // =========================================================================
+    function initSvg() {
+      svg = d3.select('#map-svg');
+      svg.selectAll('*').remove();
+      defsEl = svg.append('defs');
+      rootG = svg.append('g').attr('class', 'zoom-root');
+      baseLayerG = rootG.append('g').attr('class', 'base-layer').attr('clip-path', 'url(#map-clip)');
+      interactiveLayerG = rootG.append('g').attr('class', 'interactive-layer').attr('clip-path', 'url(#map-clip)');
+      labelLayerG = rootG.append('g').attr('class', 'label-layer');
+
+      zoomBehavior = d3.zoom()
+        .scaleExtent([1, 8])
+        .translateExtent([[-120, -120], [SVG_W + 120, SVG_H + 120]])
+        .on('zoom', (event) => {
+          rootG.attr('transform', event.transform);
+        });
+
+      svg.call(zoomBehavior);
+    }
+
+    async function fetchWithTimeout(url, timeoutMs = 3500) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const resp = await fetch(url, { signal: controller.signal });
+        if (!resp.ok) throw new Error('HTTP ' + resp.status);
+        return await resp.json();
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    async function loadAtlasResolution(resKey) {
+      if (atlasCache[resKey]) return atlasCache[resKey];
+      if (typeof topojson === 'undefined') {
+        const fb = buildFallbackAtlas();
+        atlasCache[resKey] = fb;
+        return fb;
+      }
+
+      const urls = [
+        `https://cdn.jsdelivr.net/npm/world-atlas@2/countries-${resKey}.json`,
+        `https://unpkg.com/world-atlas@2/countries-${resKey}.json`
+      ];
+
+      for (const url of urls) {
+        try {
+          const topo = await fetchWithTimeout(url, 3500);
+          const geo = topojson.feature(topo, topo.objects.countries);
+          const byIso = {};
+          geo.features.forEach(f => {
+            byIso[String(f.id).padStart(3, '0')] = f;
+          });
+          atlasCache[resKey] = { features: geo.features, byIso, fallback: false };
+          return atlasCache[resKey];
+        } catch (err) {
+          console.warn(`Laden van ${url} mislukt:`, err.message);
+        }
+      }
+
+      const fb = buildFallbackAtlas();
+      atlasCache[resKey] = fb;
+      return fb;
+    }
+
+    function buildFallbackAtlas() {
+      // Compacte, nette inline GeoJSON fallback voor alle continenten + gedetailleerde contour voor België
+      const raw = [
+        { id: '056', coords: [[2.54,51.09],[2.92,51.23],[3.36,51.37],[4.23,51.38],[4.50,51.47],[5.06,51.48],[5.58,51.26],[5.82,51.14],[5.69,50.76],[6.14,50.75],[6.40,50.32],[6.14,50.13],[5.82,49.55],[5.45,49.50],[4.85,49.90],[4.40,49.96],[4.15,50.00],[3.70,50.32],[3.20,50.72],[2.75,50.79],[2.54,51.09]] },
+        { id: '840', coords: [[-124,48],[-68,47],[-75,35],[-81,25],[-97,26],[-117,32],[-124,48]] },
+        { id: '124', coords: [[-140,60],[-130,70],[-60,65],[-65,45],[-124,48],[-140,60]] },
+        { id: '484', coords: [[-117,32],[-97,26],[-87,21],[-92,15],[-105,19],[-117,32]] },
+        { id: '076', coords: [[-70,2],[-50,2],[-35,-6],[-40,-22],[-53,-33],[-60,-15],[-70,2]] },
+        { id: '032', coords: [[-66,-22],[-53,-33],[-68,-55],[-73,-45],[-70,-28],[-66,-22]] },
+        { id: '156', coords: [[75,40],[134,48],[122,30],[108,20],[98,24],[80,32],[75,40]] },
+        { id: '356', coords: [[74,34],[88,28],[88,22],[77,8],[69,23],[74,34]] },
+        { id: '392', coords: [[141,45],[145,43],[139,35],[130,31],[135,36],[141,45]] },
+        { id: '643', coords: [[30,68],[170,68],[140,48],[80,50],[40,46],[30,60],[30,68]] },
+        { id: '180', coords: [[13,-6],[18,4],[30,4],[29,-12],[22,-10],[13,-6]] },
+        { id: '710', coords: [[16,-28],[32,-26],[28,-33],[18,-34],[16,-28]] },
+        { id: '818', coords: [[25,31],[34,31],[36,22],[25,22],[25,31]] },
+        { id: '036', coords: [[114,-22],[130,-11],[148,-18],[153,-28],[147,-39],[115,-35],[114,-22]] },
+        { id: '724', coords: [[-9,43],[3,42],[-2,36],[-7,37],[-9,43]] },
+        { id: '826', coords: [[-6,58],[-1,58],[1,51],[-5,50],[-6,58]] },
+        { id: '250', coords: [[-4,48],[2,51],[8,49],[7,43],[-1,43],[-4,48]] },
+        { id: '276', coords: [[8,54],[14,54],[13,47],[7,47],[8,54]] },
+        { id: '300', coords: [[20,40],[26,41],[24,36],[21,37],[20,40]] },
+        { id: '010', coords: [[-175,-74],[-60,-65],[0,-70],[70,-68],[165,-72],[175,-84],[-175,-84],[-175,-74]] }
+      ];
+      const features = raw.map(r => ({
+        type: 'Feature',
+        id: r.id,
+        geometry: { type: 'Polygon', coordinates: [r.coords] }
+      }));
+      const byIso = {};
+      features.forEach(f => { byIso[f.id] = f; });
+      return { features, byIso, fallback: true };
+    }
+
+    function applyAtlas(atlas) {
+      currentFeatures = atlas.features;
+      currentCountriesByIso = atlas.byIso;
+      document.getElementById('atlas-badge').style.display = atlas.fallback ? 'block' : 'none';
+    }
+
+    function renderMapAndStart() {
+      try {
+        buildBaseMap();
+        refreshMode();
+      } catch (e) {
+        console.error('Fout bij renderMap:', e);
+      } finally {
+        hideLoader();
+      }
+    }
+
+    function getProjectionForMap(key) {
+      if (key === 'wereld') {
+        return d3.geoNaturalEarth1().fitExtent([[18, 18], [SVG_W - 18, SVG_H - 18]], { type: 'Sphere' });
+      }
+      if (key === 'europa') {
+        const euBounds = {
+          type: 'Feature',
+          geometry: { type: 'LineString', coordinates: [[-12, 34], [60, 34], [60, 71], [-12, 71]] }
+        };
+        return d3.geoAzimuthalEqualArea()
+          .rotate([-16, -53])
+          .fitExtent([[15, 15], [SVG_W - 15, SVG_H - 15]], euBounds);
+      }
+      const beBounds = {
+        type: 'Feature',
+        geometry: { type: 'LineString', coordinates: [[2.35, 49.38], [6.55, 49.38], [6.55, 51.62], [2.35, 51.62]] }
+      };
+      return d3.geoMercator().fitExtent([[26, 20], [SVG_W - 26, SVG_H - 20]], beBounds);
+    }
+
+    function buildBaseMap() {
+      currentProjection = getProjectionForMap(state.mapKey);
+      currentPath = d3.geoPath().projection(currentProjection);
+
+      // Clip-path updaten: Sphere voor Wereldkaart, rechthoekig kader voor Europa & België
+      defsEl.selectAll('*').remove();
+      const clip = defsEl.append('clipPath').attr('id', 'map-clip');
+      if (state.mapKey === 'wereld') {
+        clip.append('path').datum({ type: 'Sphere' }).attr('d', currentPath);
+      } else {
+        clip.append('rect').attr('x', 0).attr('y', 0).attr('width', SVG_W).attr('height', SVG_H);
+      }
+
+      baseLayerG.selectAll('*').remove();
+      resetZoom(false);
+
+      // Subtiele achtergrond-graticule (30° op Wereldkaart, 10° op Europa, 1° op België)
+      const graticuleStep = state.mapKey === 'wereld' ? [30, 30] : (state.mapKey === 'europa' ? [10, 10] : [1, 1]);
+      const graticule = d3.geoGraticule().step(graticuleStep);
+      baseLayerG.append('path')
+        .datum(graticule())
+        .attr('d', currentPath)
+        .attr('fill', 'none')
+        .attr('stroke', 'var(--map-graticule)')
+        .attr('stroke-width', 0.8);
+
+      baseLayerG.selectAll('path.country-base')
+        .data(currentFeatures)
+        .enter()
+        .append('path')
+        .attr('class', 'country-base')
+        .attr('d', currentPath)
+        .attr('fill', d => (state.mapKey === 'belgie' && String(d.id).padStart(3, '0') === '056')
+          ? 'var(--map-belgium-fill)'
+          : 'var(--map-land)')
+        .attr('stroke', d => (state.mapKey === 'belgie' && String(d.id).padStart(3, '0') === '056')
+          ? 'var(--map-belgium-stroke)'
+          : 'var(--map-land-stroke)')
+        .attr('stroke-width', d => (state.mapKey === 'belgie' && String(d.id).padStart(3, '0') === '056') ? 2.2 : 0.7)
+        .attr('opacity', d => (state.mapKey === 'belgie' && String(d.id).padStart(3, '0') !== '056') ? 0.52 : 1);
+    }
+
+    function zoomBy(factor) {
+      if (svg && zoomBehavior) svg.transition().duration(240).call(zoomBehavior.scaleBy, factor);
+    }
+
+    function resetZoom(animate = true) {
+      if (!svg || !zoomBehavior) return;
+      if (animate) {
+        svg.transition().duration(280).call(zoomBehavior.transform, d3.zoomIdentity);
+      } else {
+        svg.call(zoomBehavior.transform, d3.zoomIdentity);
+      }
+    }
+
+    // =========================================================================
+    // 6. VECTOR-ELEMENTEN TEKENEN (EXACTE PARALLELLEN, MERIDIANEN & LIJNEN)
+    // =========================================================================
+    function buildParallelPath(lat, projection, lonMin = -179.9, lonMax = 179.9, step = 2) {
+      const pts = [];
+      for (let lon = lonMin; lon <= lonMax + 0.001; lon += step) {
+        const clampedLon = Math.min(lon, lonMax);
+        const p = projection([clampedLon, lat]);
+        if (p && !isNaN(p[0]) && !isNaN(p[1])) pts.push(p);
+      }
+      return d3.line()(pts);
+    }
+
+    function buildMeridianPath(lon, projection, latMin = -89.5, latMax = 89.5, step = 2) {
+      const pts = [];
+      for (let lat = latMin; lat <= latMax + 0.001; lat += step) {
+        const clampedLat = Math.min(lat, latMax);
+        const p = projection([lon, clampedLat]);
+        if (p && !isNaN(p[0]) && !isNaN(p[1])) pts.push(p);
+      }
+      return d3.line()(pts);
+    }
+
+    function buildPolylinePath(coords, projection) {
+      const pts = [];
+      for (let i = 0; i < coords.length; i++) {
+        const p = projection(coords[i]);
+        if (p && !isNaN(p[0]) && !isNaN(p[1])) pts.push(p);
+      }
+      return d3.line().curve(d3.curveCatmullRom.alpha(0.5))(pts);
+    }
+
+    function clearInteractiveLayers() {
+      if (!interactiveLayerG) return;
+      interactiveLayerG.selectAll('*').remove();
+      labelLayerG.selectAll('*').remove();
+      hideTooltip();
+    }
+
+    function getGeoFeature(item) {
+      if (item.type === 'country') {
+        if (item.iso && currentCountriesByIso[item.iso]) return currentCountriesByIso[item.iso];
+        return { type: 'Feature', geometry: { type: 'Polygon', coordinates: [item.fallbackCoords] } };
+      }
+      if (item.type === 'area' || item.type === 'sea') {
+        return { type: 'Feature', geometry: { type: 'Polygon', coordinates: [item.coords] } };
+      }
+      if (['river', 'highway', 'mountain'].includes(item.type)) {
+        return { type: 'Feature', geometry: { type: 'LineString', coordinates: item.coords } };
+      }
+      return null;
+    }
+
+    function getCoordDashArray(item) {
+      if (item.lineStyle === 'solid') return null;
+      if (item.lineStyle === 'tropic') return '8 5';
+      if (item.lineStyle === 'polar') return '4 4';
+      if (item.lineStyle === 'meridian') return '7 4';
+      return '6 4';
+    }
+
+    function getItemStyle(item, status = 'default') {
+      const coordDash = item.type === 'coordline' ? getCoordDashArray(item) : null;
+
+      if (status === 'reference') {
+        return { stroke: '#64748b', fill: 'none', fillOpacity: 0, strokeWidth: item.lineStyle === 'solid' ? 1.8 : 1.4, dash: coordDash, opacity: 0.42 };
+      }
+      if (status === 'target') {
+        return { stroke: '#e7302f', fill: '#e7302f', fillOpacity: 0.45, strokeWidth: item.type === 'point' ? 2.5 : (item.type === 'coordline' ? 4 : 5.5), dash: coordDash, opacity: 1 };
+      }
+      if (status === 'correct') {
+        return { stroke: '#16a34a', fill: '#22c55e', fillOpacity: 0.5, strokeWidth: item.type === 'point' ? 2.5 : (item.type === 'coordline' ? 4 : 5.5), dash: coordDash, opacity: 1 };
+      }
+      if (status === 'wrong') {
+        return { stroke: '#e7302f', fill: '#e7302f', fillOpacity: 0.45, strokeWidth: 4.5, dash: coordDash, opacity: 1 };
+      }
+
+      switch (item.type) {
+        case 'point': return { stroke: '#ffffff', fill: '#00606e', fillOpacity: 0.95, strokeWidth: 2, opacity: 1 };
+        case 'river': return { stroke: '#0284c7', fill: 'none', strokeWidth: 3.4, dash: null, opacity: 1 };
+        case 'highway': return { stroke: '#d97706', fill: 'none', strokeWidth: 3.8, dash: null, opacity: 1 };
+        case 'mountain': return { stroke: '#92400e', fill: 'none', strokeWidth: 6, dash: '2,6', opacity: 1 };
+        case 'coordline': return { stroke: '#334155', fill: 'none', strokeWidth: item.lineStyle === 'solid' ? 2.5 : 2.1, dash: coordDash, opacity: 0.9 };
+        case 'sea': return { stroke: '#0369a1', fill: '#0ea5e9', fillOpacity: 0.24, strokeWidth: 1.5, opacity: 1 };
+        default: return { stroke: '#00606e', fill: '#00606e', fillOpacity: 0.22, strokeWidth: 1.8, opacity: 1 };
+      }
+    }
+
+    function drawItem(item, options = {}) {
+      const { status = 'default', interactive = true, showHoverTooltip = false, onClick = null } = options;
+      const style = getItemStyle(item, status);
+      const g = interactiveLayerG.append('g')
+        .attr('id', status === 'reference' ? `ref-${item.id}` : `el-${item.id}`)
+        .attr('class', interactive ? 'map-interactive' : '');
+
+      if (item.type === 'point') {
+        const pt = currentProjection(item.coords);
+        if (!pt) return g;
+
+        if (item.iconType === 'star') {
+          g.append('circle')
+            .attr('class', `visual-shape ${status === 'target' ? 'target-pulse' : ''}`)
+            .attr('cx', pt[0]).attr('cy', pt[1]).attr('r', 11)
+            .attr('fill', status === 'correct' ? '#16a34a' : '#e7302f')
+            .attr('stroke', '#ffffff').attr('stroke-width', 2);
+          g.append('text')
+            .attr('x', pt[0]).attr('y', pt[1] + 4.5)
+            .attr('text-anchor', 'middle').attr('fill', '#ffffff')
+            .attr('font-size', '12px').attr('font-weight', 'bold')
+            .style('pointer-events', 'none')
+            .text('★');
+        } else if (item.iconType === 'plane' || item.iconType === 'anchor') {
+          g.append('circle')
+            .attr('class', `visual-shape ${status === 'target' ? 'target-pulse' : ''}`)
+            .attr('cx', pt[0]).attr('cy', pt[1]).attr('r', 10.5)
+            .attr('fill', status === 'default' ? '#00374b' : style.fill)
+            .attr('stroke', '#ffffff').attr('stroke-width', 2);
+          g.append('text')
+            .attr('x', pt[0]).attr('y', pt[1] + 4)
+            .attr('text-anchor', 'middle').attr('fill', '#ffffff')
+            .attr('font-size', '11px')
+            .style('pointer-events', 'none')
+            .text(item.iconType === 'plane' ? '✈' : '⚓');
+        } else {
+          g.append('circle')
+            .attr('class', `visual-shape ${status === 'target' ? 'target-pulse' : ''}`)
+            .attr('cx', pt[0]).attr('cy', pt[1])
+            .attr('r', status === 'target' ? 9 : 6.5)
+            .attr('fill', style.fill)
+            .attr('fill-opacity', style.fillOpacity)
+            .attr('stroke', style.stroke)
+            .attr('stroke-width', style.strokeWidth);
+        }
+
+        if (interactive) {
+          g.append('circle').attr('cx', pt[0]).attr('cy', pt[1]).attr('r', 18).attr('fill', 'transparent');
+        }
+      } else {
+        let dStr = null;
+        const isLine = ['river', 'highway', 'mountain', 'coordline'].includes(item.type);
+
+        if (item.type === 'coordline') {
+          if (item.coordType === 'parallel') {
+            const lonMin = item.lonRange ? item.lonRange[0] : -179.9;
+            const lonMax = item.lonRange ? item.lonRange[1] : 179.9;
+            dStr = buildParallelPath(item.coordVal, currentProjection, lonMin, lonMax, item.step || 2);
+          } else {
+            const latMin = item.latRange ? item.latRange[0] : -89.5;
+            const latMax = item.latRange ? item.latRange[1] : 89.5;
+            dStr = buildMeridianPath(item.coordVal, currentProjection, latMin, latMax, item.step || 2);
+          }
+        } else if (['river', 'highway', 'mountain'].includes(item.type)) {
+          dStr = buildPolylinePath(item.coords, currentProjection);
+        } else {
+          const feat = getGeoFeature(item);
+          dStr = currentPath(feat);
+        }
+
+        if (dStr) {
+          const visualPath = g.append('path')
+            .attr('class', `visual-shape ${status === 'target' ? 'target-pulse' : ''}`)
+            .attr('d', dStr)
+            .attr('fill', isLine ? 'none' : style.fill)
+            .attr('fill-opacity', isLine ? 0 : style.fillOpacity)
+            .attr('stroke', style.stroke)
+            .attr('stroke-width', style.strokeWidth)
+            .attr('stroke-opacity', style.opacity ?? 1)
+            .attr('stroke-linecap', 'round')
+            .attr('stroke-linejoin', 'round')
+            .attr('stroke-dasharray', style.dash || null);
+
+          if (interactive && isLine) {
+            g.append('path')
+              .attr('d', dStr)
+              .attr('fill', 'none')
+              .attr('stroke', 'transparent')
+              .attr('stroke-width', 18)
+              .style('cursor', 'pointer');
+          }
+
+          if (interactive && item.type === 'coordline') {
+            g.on('mouseenter', () => {
+              if (!state.questionLocked || state.mode === 'verkennen') {
+                visualPath.attr('stroke', '#e7302f').attr('stroke-width', 3.6);
+              }
+            }).on('mouseleave', () => {
+              if (!state.questionLocked || state.mode === 'verkennen') {
+                visualPath.attr('stroke', style.stroke).attr('stroke-width', style.strokeWidth);
+              }
+            });
+          }
+        }
+
+        // Extra klik-marker voor België op de wereldkaart
+        if (item.extraMarker) {
+          const pt = currentProjection(item.extraMarker);
+          if (pt) {
+            g.append('circle')
+              .attr('class', `visual-shape ${status === 'target' ? 'target-pulse' : ''}`)
+              .attr('cx', pt[0]).attr('cy', pt[1]).attr('r', 5.5)
+              .attr('fill', style.fill === 'none' ? '#00606e' : style.fill)
+              .attr('stroke', '#ffffff').attr('stroke-width', 1.5);
+            if (interactive) {
+              g.append('circle').attr('cx', pt[0]).attr('cy', pt[1]).attr('r', 14).attr('fill', 'transparent');
+            }
+          }
+        }
+      }
+
+      if (showHoverTooltip) {
+        g.on('mousemove', (event) => showTooltip(event, item.name, item.note))
+         .on('mouseleave', () => hideTooltip());
+      }
+
+      if (interactive && onClick) {
+        g.on('click', (event) => {
+          event.stopPropagation();
+          onClick(item);
+        });
+      }
+
+      return g;
+    }
+
+    function updateItemStatus(item, status) {
+      const style = getItemStyle(item, status);
+      const g = interactiveLayerG.select(`#el-${item.id}`);
+      if (g.empty()) return;
+      const isLine = ['river', 'highway', 'mountain', 'coordline'].includes(item.type);
+      g.selectAll('.visual-shape')
+        .attr('stroke', style.stroke)
+        .attr('stroke-width', style.strokeWidth)
+        .attr('stroke-opacity', style.opacity ?? 1);
+      if (!isLine) {
+        g.selectAll('.visual-shape').attr('fill', style.fill).attr('fill-opacity', style.fillOpacity);
+      }
+    }
+
+    function drawMapBadgeLabel(item, text, isSuccess = true) {
+      let pt = null;
+      if (item.type === 'point') {
+        pt = currentProjection(item.coords);
+      } else if (item.type === 'coordline' && item.labelPos) {
+        pt = currentProjection(item.labelPos);
+      } else if (item.extraMarker) {
+        pt = currentProjection(item.extraMarker);
+      } else {
+        pt = currentPath.centroid(getGeoFeature(item));
+      }
+      if (!pt || isNaN(pt[0]) || isNaN(pt[1])) return;
+
+      const bg = isSuccess ? '#16a34a' : '#e7302f';
+      const lg = labelLayerG.append('g').attr('transform', `translate(${pt[0]}, ${pt[1] - 16})`);
+      const txt = lg.append('text')
+        .attr('text-anchor', 'middle')
+        .attr('fill', '#ffffff')
+        .attr('font-family', 'Montserrat, sans-serif')
+        .attr('font-weight', '700')
+        .attr('font-size', '12px')
+        .text(text);
+
+      const bbox = txt.node().getBBox();
+      lg.insert('rect', 'text')
+        .attr('x', bbox.x - 7).attr('y', bbox.y - 4)
+        .attr('width', bbox.width + 14).attr('height', bbox.height + 8)
+        .attr('rx', 6).attr('fill', bg)
+        .attr('stroke', '#ffffff').attr('stroke-width', 1.5);
+    }
+
+    function showTooltip(event, title, note) {
+      const tip = document.getElementById('map-tooltip');
+      const rect = document.getElementById('map-stage').getBoundingClientRect();
+      tip.innerHTML = note ? `${title}<div style="font-weight:400;font-size:0.72rem;opacity:0.9;">${note}</div>` : title;
+      tip.style.left = `${event.clientX - rect.left}px`;
+      tip.style.top = `${event.clientY - rect.top}px`;
+      tip.style.opacity = '1';
+    }
+
+    function hideTooltip() {
+      const tip = document.getElementById('map-tooltip');
+      if (tip) tip.style.opacity = '0';
+    }
+
+    // =========================================================================
+    // 7. SPELMODI: VERKENNEN, WIJS AAN, MEERKEUZE, ZELF TYPEN
+    // =========================================================================
+    function refreshMode() {
+      const statsBox = document.getElementById('game-stats-box');
+      const progressTrack = document.getElementById('progress-track');
+      const mcGrid = document.getElementById('mc-grid');
+      const typeForm = document.getElementById('type-form');
+
+      hideFeedback();
+      mcGrid.classList.add('hidden');
+      typeForm.classList.add('hidden');
+
+      if (state.mode === 'verkennen') {
+        stopTimer();
+        statsBox.classList.add('hidden');
+        progressTrack.classList.add('hidden');
+        document.getElementById('prompt-cat-badge').textContent = 'Verkennen';
+        document.getElementById('prompt-sub').textContent = 'Zweef of klik op een element, of gebruik de zoekbalk bovenaan';
+        document.getElementById('prompt-title').textContent = `Vrije studiemodus — ${MAPS_DATA[state.mapKey].title}`;
+        renderExploreMap();
+        if (state.searchQuery) highlightSearchOnExploreMap();
+      } else {
+        statsBox.classList.remove('hidden');
+        progressTrack.classList.remove('hidden');
+        startNewRound();
+      }
+    }
+
+    function renderExploreMap() {
+      clearInteractiveLayers();
+      getFilteredItems().forEach(item => {
+        drawItem(item, {
+          interactive: true,
+          showHoverTooltip: true,
+          onClick: (clicked) => {
+            labelLayerG.selectAll('*').remove();
+            drawMapBadgeLabel(clicked, clicked.name, true);
+            document.getElementById('prompt-cat-badge').textContent = clicked.category;
+            document.getElementById('prompt-title').textContent = clicked.name;
+            document.getElementById('prompt-sub').textContent = clicked.note || 'Klik op een ander element om verder te verkennen';
+          }
+        });
+      });
+    }
+
+    function highlightSearchOnExploreMap() {
+      renderExploreMap();
+      const q = normalizeText(state.searchQuery);
+      if (!q) return;
+      const match = getFilteredItems().find(it =>
+        normalizeText(it.name).includes(q) || (it.aliases || []).some(a => normalizeText(a).includes(q))
+      );
+      if (match) {
+        updateItemStatus(match, 'target');
+        drawMapBadgeLabel(match, match.name, true);
+      }
+    }
+
+    // --- SPELRONDEN ---
+    function shuffleArray(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function startNewRound(customItems = null) {
+      stopTimer();
+      let pool = customItems || getFilteredItems();
+      if (pool.length === 0) return;
+
+      let shuffled = shuffleArray(pool);
+      if (!customItems && state.roundLength !== 'all' && shuffled.length > state.roundLength) {
+        shuffled = shuffled.slice(0, state.roundLength);
+      }
+
+      state.queue = shuffled;
+      state.currentIndex = 0;
+      state.score = 0;
+      state.streak = 0;
+      state.bestStreak = 0;
+      state.correctCount = 0;
+      state.answeredCount = 0;
+      state.missedItems = [];
+      state.timerSeconds = 0;
+
+      startTimer();
+      loadCurrentQuestion();
+    }
+
+    function startTimer() {
+      stopTimer();
+      updateTimerDisplay();
+      state.timerInterval = setInterval(() => {
+        state.timerSeconds++;
+        updateTimerDisplay();
+      }, 1000);
+    }
+
+    function stopTimer() {
+      if (state.timerInterval) {
+        clearInterval(state.timerInterval);
+        state.timerInterval = null;
+      }
+    }
+
+    function formatTime(sec) {
+      return `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+    }
+
+    function updateTimerDisplay() {
+      document.getElementById('stat-timer').textContent = `⏱️ ${formatTime(state.timerSeconds)}`;
+    }
+
+    function updateHUD() {
+      const total = state.queue.length;
+      const acc = state.answeredCount === 0 ? 100 : Math.round((state.correctCount / state.answeredCount) * 100);
+      const pct = total > 0 ? Math.round((state.currentIndex / total) * 100) : 0;
+
+      document.getElementById('stat-progress').textContent = `${Math.min(state.currentIndex + 1, total)} / ${total}`;
+      document.getElementById('stat-acc').textContent = `🎯 ${acc}%`;
+      document.getElementById('live-score-pill').textContent = `Score: ${state.score} · 🔥 ${state.streak}`;
+      document.getElementById('progress-fill').style.width = `${pct}%`;
+    }
+
+    function showFeedback(text, type) {
+      const el = document.getElementById('feedback-pill');
+      el.textContent = text;
+      el.className = `feedback-pill show ${type}`;
+    }
+
+    function hideFeedback() {
+      document.getElementById('feedback-pill').className = 'feedback-pill';
+      document.getElementById('btn-next').classList.add('hidden');
+    }
+
+    function loadCurrentQuestion() {
+      if (state.currentIndex >= state.queue.length) {
+        finishRound();
+        return;
+      }
+
+      state.attemptsOnCurrent = 0;
+      state.questionLocked = false;
+      hideFeedback();
+      updateHUD();
+
+      const target = state.queue[state.currentIndex];
+      document.getElementById('prompt-cat-badge').textContent = target.category;
+
+      const mcGrid = document.getElementById('mc-grid');
+      const typeForm = document.getElementById('type-form');
+      mcGrid.classList.add('hidden');
+      typeForm.classList.add('hidden');
+
+      if (state.mode === 'wijsaan') {
+        document.getElementById('prompt-sub').textContent = 'Klik op het juiste element op de blinde kaart';
+        document.getElementById('prompt-title').textContent = `Wijs aan op de kaart: ${target.name}`;
+        renderWijsAanMap(target);
+      } else if (state.mode === 'meerkeuze') {
+        document.getElementById('prompt-sub').textContent = 'Kies de juiste naam voor het rood aangeduide element';
+        document.getElementById('prompt-title').textContent = 'Welk element licht op in het rood?';
+        renderHighlightMap(target);
+        renderMcOptions(target);
+      } else if (state.mode === 'typen') {
+        document.getElementById('prompt-sub').textContent = 'Typ de naam van het rood aangeduide element';
+        document.getElementById('prompt-title').textContent = 'Welk element licht op in het rood?';
+        renderHighlightMap(target);
+        typeForm.classList.remove('hidden');
+        const inp = document.getElementById('type-input');
+        inp.value = '';
+        inp.disabled = false;
+        setTimeout(() => inp.focus(), 40);
+      }
+    }
+
+    function renderWijsAanMap(targetItem) {
+      clearInteractiveLayers();
+      const sameCategory = MAPS_DATA[state.mapKey].items.filter(it => it.category === targetItem.category);
+      sameCategory.forEach(item => {
+        drawItem(item, {
+          interactive: true,
+          status: 'default',
+          onClick: (clicked) => handleWijsAanClick(clicked, targetItem)
+        });
+      });
+    }
+
+    function handleWijsAanClick(clicked, target) {
+      if (state.questionLocked) return;
+
+      if (clicked.id === target.id) {
+        markCorrect(target);
+      } else {
+        state.attemptsOnCurrent++;
+        state.streak = 0;
+        updateHUD();
+        updateItemStatus(clicked, 'wrong');
+        drawMapBadgeLabel(clicked, `✗ ${clicked.name}`, false);
+
+        if (state.attemptsOnCurrent >= 3) {
+          state.answeredCount++;
+          revealAnswer(target, `Dat was ${clicked.name}. Het juiste antwoord is groen aangeduid.`);
+        } else {
+          showFeedback(`Fout! Dat was ${clicked.name} (poging ${state.attemptsOnCurrent}/3)`, 'err');
+        }
+      }
+    }
+
+    function renderHighlightMap(targetItem) {
+      clearInteractiveLayers();
+      if (targetItem.category === 'Geografisch coördinatenstelsel' || targetItem.category === 'Coördinaten') {
+        MAPS_DATA[state.mapKey].items
+          .filter(it => it.type === 'coordline' && it.id !== targetItem.id)
+          .forEach(refItem => drawItem(refItem, { interactive: false, status: 'reference' }));
+      }
+      drawItem(targetItem, { interactive: false, status: 'target' });
+    }
+
+    function renderMcOptions(targetItem) {
+      const mcGrid = document.getElementById('mc-grid');
+      mcGrid.classList.remove('hidden');
+
+      const allItems = MAPS_DATA[state.mapKey].items;
+      let pool = shuffleArray(allItems.filter(it => it.category === targetItem.category && it.id !== targetItem.id));
+      if (pool.length < 3) {
+        const extra = shuffleArray(allItems.filter(it => it.category !== targetItem.category && it.id !== targetItem.id));
+        pool = [...pool, ...extra];
+      }
+
+      const options = shuffleArray([targetItem, ...pool.slice(0, 3)]);
+      mcGrid.innerHTML = options.map(opt => `
+        <button class="mc-btn" onclick="handleMcChoice('${opt.id}', this)">${opt.name}</button>
+      `).join('');
+    }
+
+    function handleMcChoice(chosenId, btnEl) {
+      if (state.questionLocked) return;
+      const target = state.queue[state.currentIndex];
+
+      if (chosenId === target.id) {
+        btnEl.classList.add('correct');
+        markCorrect(target);
+      } else {
+        state.attemptsOnCurrent++;
+        state.streak = 0;
+        updateHUD();
+        btnEl.classList.add('wrong');
+        btnEl.disabled = true;
+
+        if (state.attemptsOnCurrent >= 2) {
+          state.answeredCount++;
+          revealAnswer(target, `Helaas! Het juiste antwoord was: ${target.name}`);
+        } else {
+          showFeedback('Niet juist, probeer nog eens!', 'err');
+        }
+      }
+    }
+
+    function normalizeText(str) {
+      return (str || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]/g, '');
+    }
+
+    function submitTypedAnswer(e) {
+      e.preventDefault();
+      if (state.questionLocked) return;
+
+      const inp = document.getElementById('type-input');
+      const raw = inp.value.trim();
+      if (!raw) return;
+
+      const target = state.queue[state.currentIndex];
+      const userNorm = normalizeText(raw);
+      const valid = [target.name, ...(target.aliases || [])].map(normalizeText);
+
+      if (valid.includes(userNorm)) {
+        inp.disabled = true;
+        markCorrect(target);
+      } else {
+        state.attemptsOnCurrent++;
+        state.streak = 0;
+        updateHUD();
+
+        if (state.attemptsOnCurrent >= 2) {
+          inp.disabled = true;
+          state.answeredCount++;
+          revealAnswer(target, `Het juiste antwoord was: ${target.name}`);
+        } else {
+          showFeedback('Niet helemaal juist, probeer nog eens!', 'err');
+          inp.select();
+        }
+      }
+    }
+
+    function markCorrect(target) {
+      state.questionLocked = true;
+      const pts = state.attemptsOnCurrent === 0 ? 100 : (state.attemptsOnCurrent === 1 ? 50 : 25);
+      state.score += pts;
+      state.streak++;
+      state.bestStreak = Math.max(state.bestStreak, state.streak);
+      state.correctCount++;
+      state.answeredCount++;
+      updateHUD();
+
+      updateItemStatus(target, 'correct');
+      drawMapBadgeLabel(target, `✓ ${target.name}`, true);
+      showFeedback(`Juist! +${pts} punten`, 'ok');
+
+      setTimeout(() => {
+        if (state.questionLocked) nextQuestion();
+      }, 1150);
+    }
+
+    function useHint() {
+      if (state.questionLocked || state.queue.length === 0) return;
+      const target = state.queue[state.currentIndex];
+      if (state.mode === 'wijsaan') {
+        state.streak = 0;
+        state.answeredCount++;
+        revealAnswer(target, `Hint: ${target.name} is groen aangeduid op de kaart.`);
+      } else {
+        const firstLetters = target.name.slice(0, 2);
+        const extra = target.note ? ` (${target.note})` : '';
+        showFeedback(`💡 Hint: begint met "${firstLetters}..."${extra}`, 'hint');
+      }
+    }
+
+    function revealAnswer(target, msg) {
+      state.questionLocked = true;
+      if (!state.missedItems.some(m => m.id === target.id)) {
+        state.missedItems.push(target);
+      }
+      updateItemStatus(target, 'correct');
+      drawMapBadgeLabel(target, target.name, true);
+      showFeedback(msg, 'err');
+      updateHUD();
+      document.getElementById('btn-next').classList.remove('hidden');
+    }
+
+    function nextQuestion() {
+      state.currentIndex++;
+      loadCurrentQuestion();
+    }
+
+    // =========================================================================
+    // 8. EINDOVERZICHT MODAL
+    // =========================================================================
+    function finishRound() {
+      stopTimer();
+      const total = state.queue.length;
+      const acc = total > 0 ? Math.round((state.correctCount / total) * 100) : 0;
+
+      document.getElementById('progress-fill').style.width = '100%';
+      document.getElementById('sum-score').textContent = state.score;
+      document.getElementById('sum-acc').textContent = `${acc}%`;
+      document.getElementById('sum-time').textContent = formatTime(state.timerSeconds);
+      document.getElementById('sum-streak').textContent = `🔥 ${state.bestStreak}`;
+      document.getElementById('sum-subtitle').textContent = `${MAPS_DATA[state.mapKey].title} — ${state.correctCount} van de ${total} juist`;
+
+      const wrap = document.getElementById('sum-missed-wrap');
+      const list = document.getElementById('sum-missed-list');
+      const btnMissed = document.getElementById('btn-practice-missed');
+
+      if (state.missedItems.length > 0) {
+        wrap.classList.remove('hidden');
+        btnMissed.classList.remove('hidden');
+        list.innerHTML = state.missedItems.map(it => `<li>${it.name} (${it.category})</li>`).join('');
+      } else {
+        wrap.classList.add('hidden');
+        btnMissed.classList.add('hidden');
+      }
+
+      document.getElementById('summary-modal').classList.add('open');
+    }
+
+    function closeSummaryModal() {
+      document.getElementById('summary-modal').classList.remove('open');
+    }
+
+    function practiceMissedOnly() {
+      const toPractice = [...state.missedItems];
+      closeSummaryModal();
+      startNewRound(toPractice);
+    }
+  </script>
+</body>
+</html>
