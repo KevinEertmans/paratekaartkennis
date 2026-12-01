@@ -5,46 +5,46 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Parate kaartkennis – WICO Campus Neerpelt</title>
 
-  <!-- Google Fonts: Montserrat (koppen, knoppen, logo) & Karla (broodtekst) -->
+  <!-- Google Fonts: Montserrat (koppen) & Karla (hoofdtekst) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Karla:ital,wght@0,400;0,500;0,700;1,400&family=Montserrat:ital,wght@0,700;0,800;1,700;1,800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Karla:ital,wght@0,400;0,500;0,700;1,400&family=Montserrat:ital,wght@0,600;0,700;0,800;1,700;1,800&display=swap" rel="stylesheet" />
 
-  <!-- D3.js v7 & TopoJSON Client v3 (vóór het inline script) -->
+  <!-- D3.js v7 & TopoJSON Client v3 -->
   <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
 
   <style>
-    /* =====================================================================
-       1. WICO-HUISSTIJL & CSS-VARIABELEN (LICHT & DONKER THEMA)
-       ===================================================================== */
+    /* =========================================================================
+       1. DESIGN TOKENS & THEMA (WICO CAMPUS NEERPELT HUISSTIJL)
+       ========================================================================= */
     :root {
       --wico-petrol: #00606e;
-      --wico-petrol-hover: #004e5a;
+      --wico-petrol-hover: #004d58;
       --wico-marine: #00374b;
       --wico-red: #e7302f;
       --wico-green: #16a34a;
       --wico-amber: #d97706;
 
-      --bg-page: #f5f7f8;
+      --bg-page: #f4f7f9;
       --bg-card: #ffffff;
-      --bg-subtle: #edf2f4;
-      --bg-pill: #ffffff;
-      --border: #dce4e8;
-      --border-strong: #c2d0d7;
+      --bg-subtle: #edf2f5;
+      --bg-pill: #f0f5f7;
+      --border: #d9e3e8;
+      --border-strong: #b8c9d2;
       --text-main: #0f2530;
-      --text-muted: #526874;
-      --shadow-sm: 0 2px 8px rgba(0, 55, 75, 0.05);
-      --shadow-md: 0 8px 24px rgba(0, 55, 75, 0.08);
-      --shadow-lg: 0 18px 40px rgba(0, 55, 75, 0.16);
+      --text-muted: #526a78;
+      --shadow-sm: 0 2px 8px rgba(0, 55, 75, 0.06);
+      --shadow-md: 0 10px 26px rgba(0, 55, 75, 0.09);
+      --shadow-lg: 0 20px 44px rgba(0, 55, 75, 0.16);
 
       /* Vector-kaart kleuren (Licht) */
-      --map-ocean: #d8ecf6;
-      --map-land: #e8eeea;
-      --map-land-stroke: #adc0c9;
-      --map-belgium-fill: #f7faf8;
+      --map-ocean: #d8eef8;
+      --map-land: #f6f8f9;
+      --map-land-stroke: #a6bcc7;
+      --map-belgium-fill: #ffffff;
       --map-belgium-stroke: #00374b;
-      --map-graticule: rgba(0, 55, 75, 0.12);
+      --map-graticule: rgba(0, 55, 75, 0.11);
     }
 
     [data-theme="dark"] {
@@ -95,9 +95,11 @@
       padding: 0 20px;
     }
 
-    /* =====================================================================
+    .hidden { display: none !important; }
+
+    /* =========================================================================
        2. STICKY HEADER (TOP BAR)
-       ===================================================================== */
+       ========================================================================= */
     .topbar {
       position: sticky;
       top: 0;
@@ -178,7 +180,7 @@
 
     .brand-meta strong {
       font-family: 'Montserrat', sans-serif;
-      font-size: 0.9rem;
+      font-size: 0.92rem;
       font-weight: 700;
       color: var(--text-main);
     }
@@ -214,9 +216,9 @@
       color: var(--wico-petrol);
     }
 
-    /* =====================================================================
+    /* =========================================================================
        3. HERO-SECTIE (2 KOLOMMEN OP DESKTOP, GESTAPELD OP MOBIEL)
-       ===================================================================== */
+       ========================================================================= */
     .hero { padding: 28px 0 20px; }
 
     .hero-grid {
@@ -286,14 +288,19 @@
       max-width: 540px;
     }
 
-    /* Pilvormige zoekbalk met '/' sneltoets-hint */
+    /* Pilvormige zoekbalk met '/' sneltoets, Zoeken-knop & autocomplete */
+    .search-wrap {
+      position: relative;
+      max-width: 560px;
+      width: 100%;
+      margin-top: 4px;
+    }
+
     .search-pill {
       position: relative;
       display: flex;
       align-items: center;
-      max-width: 520px;
       width: 100%;
-      margin-top: 4px;
     }
 
     .search-pill .search-icon {
@@ -306,12 +313,12 @@
 
     .search-pill input {
       width: 100%;
-      padding: 12px 72px 12px 42px;
+      padding: 12px 138px 12px 42px;
       border-radius: 999px;
       border: 1.5px solid var(--border);
       background-color: var(--bg-card);
       color: var(--text-main);
-      font-size: 0.95rem;
+      font-size: 0.94rem;
       outline: none;
       box-shadow: var(--shadow-sm);
       transition: border-color 0.18s ease, box-shadow 0.18s ease;
@@ -324,7 +331,7 @@
 
     .search-kbd {
       position: absolute;
-      right: 14px;
+      right: 104px;
       padding: 2px 8px;
       border-radius: 6px;
       border: 1px solid var(--border-strong);
@@ -337,7 +344,7 @@
 
     .search-clear {
       position: absolute;
-      right: 12px;
+      right: 100px;
       width: 26px;
       height: 26px;
       border-radius: 50%;
@@ -353,6 +360,101 @@
     }
 
     .search-clear.visible { display: inline-flex; }
+
+    .search-submit-btn {
+      position: absolute;
+      right: 5px;
+      padding: 8px 16px;
+      border-radius: 999px;
+      border: none;
+      background-color: var(--wico-petrol);
+      color: #ffffff;
+      font-family: 'Montserrat', sans-serif;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+
+    .search-submit-btn:hover { background-color: var(--wico-petrol-hover); }
+
+    .search-dropdown {
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      right: 0;
+      z-index: 50;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow-lg);
+      overflow: hidden;
+      max-height: 340px;
+      overflow-y: auto;
+    }
+
+    .search-suggestion {
+      width: 100%;
+      padding: 10px 14px;
+      border: none;
+      border-bottom: 1px solid var(--border);
+      background: transparent;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      text-align: left;
+      cursor: pointer;
+      transition: background-color 0.12s ease;
+    }
+
+    .search-suggestion:last-child { border-bottom: none; }
+    .search-suggestion:hover { background-color: var(--bg-subtle); }
+
+    .suggestion-name {
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 700;
+      font-size: 0.88rem;
+    }
+
+    .suggestion-badges {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .suggestion-cat-badge {
+      padding: 2px 8px;
+      border-radius: 999px;
+      background-color: var(--bg-subtle);
+      color: var(--text-muted);
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+
+    .suggestion-map-badge {
+      padding: 2px 8px;
+      border-radius: 999px;
+      background-color: rgba(0, 96, 110, 0.12);
+      color: var(--wico-petrol);
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+
+    [data-theme="dark"] .suggestion-map-badge {
+      background-color: rgba(0, 96, 110, 0.35);
+      color: #7dd3fc;
+    }
+
+    .search-feedback-msg {
+      margin-top: 7px;
+      padding-left: 14px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--wico-red);
+    }
 
     /* Rechterkolom: Elevated Settings Card ('Spelinstellingen') */
     .settings-card {
@@ -462,9 +564,9 @@
 
     .start-round-btn:hover { background-color: var(--wico-petrol); }
 
-    /* =====================================================================
+    /* =========================================================================
        4. FILTERBALK DIRECT ONDER DE HERO
-       ===================================================================== */
+       ========================================================================= */
     .filter-bar {
       background-color: var(--bg-card);
       border: 1px solid var(--border);
@@ -529,9 +631,9 @@
       color: var(--wico-red);
     }
 
-    /* =====================================================================
+    /* =========================================================================
        5. HOOFDPANEEL: INTERACTIEVE BLINDE KAART & SPELARENA
-       ===================================================================== */
+       ========================================================================= */
     .arena-card {
       background-color: var(--bg-card);
       border: 1px solid var(--border);
@@ -701,6 +803,26 @@
       color: var(--wico-amber);
     }
 
+    /* Callout-banner voor gevonden zoekresultaat op de kaart */
+    .found-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background-color: rgba(231, 48, 47, 0.1);
+      border: 1px solid rgba(231, 48, 47, 0.32);
+      color: var(--text-main);
+      font-size: 0.9rem;
+    }
+
+    .found-banner strong {
+      color: var(--wico-red);
+      font-family: 'Montserrat', sans-serif;
+    }
+
     /* Interactieve SVG-Kaartcontainer */
     .map-stage {
       position: relative;
@@ -742,7 +864,19 @@
 
     .target-pulse { animation: pulseRed 1.15s infinite ease-in-out; }
 
-    /* Laad-overlay (wordt ALTIJD verborgen in finally-blok) */
+    @keyframes haloPulse {
+      0% { transform: scale(1); opacity: 0.85; }
+      70% { transform: scale(2.35); opacity: 0; }
+      100% { transform: scale(2.35); opacity: 0; }
+    }
+
+    .search-halo {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: haloPulse 1.4s infinite ease-out;
+      pointer-events: none;
+    }
+
     .map-loader {
       position: absolute;
       inset: 0;
@@ -753,13 +887,11 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 10px;
+      gap: 12px;
       font-family: 'Montserrat', sans-serif;
       font-weight: 700;
       font-size: 0.95rem;
     }
-
-    .map-loader.hidden { display: none !important; }
 
     .spinner {
       width: 34px;
@@ -933,9 +1065,9 @@
       gap: 6px;
     }
 
-    /* =====================================================================
+    /* =========================================================================
        6. VOLLEDIGE TE KENNEN LIJST (UITKLAPBAAR & PRINTVRIENDELIJK)
-       ===================================================================== */
+       ========================================================================= */
     .study-list-card {
       background-color: var(--bg-card);
       border: 1px solid var(--border);
@@ -1006,9 +1138,9 @@
       color: var(--wico-petrol);
     }
 
-    /* =====================================================================
+    /* =========================================================================
        7. EINDOVERZICHT MODAL
-       ===================================================================== */
+       ========================================================================= */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -1118,9 +1250,9 @@
       border: none;
     }
 
-    /* =====================================================================
+    /* =========================================================================
        8. FOOTER & PRINTSTIJLEN
-       ===================================================================== */
+       ========================================================================= */
     .site-footer {
       border-top: 1px solid var(--border);
       background-color: var(--bg-card);
@@ -1138,10 +1270,8 @@
       gap: 10px;
     }
 
-    .hidden { display: none !important; }
-
     @media print {
-      .topbar-actions, .settings-card, .filter-bar, .arena-card, .search-pill, .zoom-controls {
+      .topbar-actions, .settings-card, .filter-bar, .arena-card, .search-wrap, .zoom-controls {
         display: none !important;
       }
       body {
@@ -1163,28 +1293,26 @@
 </head>
 <body>
 
-  <!-- =======================================================================
+  <!-- =========================================================================
        STICKY HEADER (TOP BAR)
-       ======================================================================= -->
+       ========================================================================= -->
   <header class="topbar">
     <div class="container topbar-inner">
-      <div class="brand">
-        <div class="wico-logo-wrap" id="wico-logo-wrap">
+      <a href="#top" class="brand" onclick="event.preventDefault(); window.scrollTo({top:0, behavior:'smooth'});">
+        <span class="wico-logo-wrap">
           <img
             src="https://www.liswood-tache.com/media/get/original/490/wico-logo.png"
-            alt="WICO Logo"
+            alt="WICO"
             class="wico-logo"
-            onerror="this.style.display='none'; document.getElementById('wico-logo-wrap').style.display='none'; document.getElementById('wico-logo-fallback').classList.remove('hidden');"
+            onerror="this.style.display='none'; document.getElementById('wico-fallback-badge').classList.remove('hidden');"
           />
-        </div>
-        <div class="wico-badge hidden" id="wico-logo-fallback" aria-label="WICO">
-          WI<span>CO</span><span class="wico-dot"></span>
-        </div>
+          <span id="wico-fallback-badge" class="wico-badge hidden">WI CO<span class="wico-dot"></span></span>
+        </span>
         <div class="brand-meta">
           <strong>Campus Neerpelt</strong>
           <span>Aardrijkskunde</span>
         </div>
-      </div>
+      </a>
 
       <div class="topbar-actions">
         <button class="pill-btn" onclick="printStudyList()" title="Print de volledige te kennen lijst">
@@ -1197,10 +1325,10 @@
     </div>
   </header>
 
-  <!-- =======================================================================
+  <!-- =========================================================================
        HERO-SECTIE (2 KOLOMMEN)
-       ======================================================================= -->
-  <section class="hero">
+       ========================================================================= -->
+  <section class="hero" id="top">
     <div class="container hero-grid">
       <!-- Linkerkolom -->
       <div class="hero-left">
@@ -1210,21 +1338,26 @@
           Kies rechts jouw kaart en spelvorm en oefen alle te kennen lijnen, punten en vlakken op een blinde kaart — zonder atlas.
         </p>
 
-        <!-- Pilvormige zoekbalk met sneltoets '/' -->
-        <div class="search-pill">
-          <span class="search-icon">🔍</span>
-          <input
-            type="text"
-            id="global-search"
-            placeholder="Zoek een element op de kaart of in de leerlijst..."
-            autocomplete="off"
-          />
-          <kbd class="search-kbd" id="search-kbd">/</kbd>
-          <button class="search-clear" id="search-clear" onclick="clearSearch()" title="Wis zoekopdracht">×</button>
+        <!-- Pilvormige zoekbalk met sneltoets '/', Zoeken-knop & autocomplete -->
+        <div class="search-wrap" id="search-wrap">
+          <form class="search-pill" id="search-form" onsubmit="handleSearchSubmit(event)">
+            <span class="search-icon">🔍</span>
+            <input
+              type="text"
+              id="global-search"
+              placeholder="Zoek een land, stad, rivier, lijn… (bijv. Pelt, Kreeftskeerkring, Nijl)"
+              autocomplete="off"
+            />
+            <kbd class="search-kbd" id="search-kbd">/</kbd>
+            <button type="button" class="search-clear" id="search-clear" onclick="clearSearch()" title="Wis zoekopdracht">×</button>
+            <button type="submit" class="search-submit-btn">Zoeken</button>
+          </form>
+          <div class="search-dropdown hidden" id="search-dropdown" role="listbox"></div>
+          <div class="search-feedback-msg hidden" id="search-feedback-msg"></div>
         </div>
       </div>
 
-      <!-- Rechterkolom: Spelinstellingen card -->
+      <!-- Rechterkolom: Elevated Spelinstellingen-paneel -->
       <aside class="settings-card">
         <div class="settings-header">
           <h2><span class="check-icon">✓</span> Spelinstellingen</h2>
@@ -1266,9 +1399,9 @@
     </div>
   </section>
 
-  <!-- =======================================================================
+  <!-- =========================================================================
        HOOFDINHOUD
-       ======================================================================= -->
+       ========================================================================= -->
   <main class="container">
 
     <!-- FILTERBALK DIRECT ONDER DE HERO -->
@@ -1310,13 +1443,19 @@
           <div class="feedback-pill" id="feedback-pill"></div>
           <button class="action-btn success hidden" id="btn-next" onclick="nextQuestion()">Volgende vraag →</button>
         </div>
+
+        <!-- Callout-banner wanneer een element via de zoekbalk of leerlijst is opgezocht -->
+        <div class="found-banner hidden" id="found-banner">
+          <div id="found-banner-text"></div>
+          <button class="action-btn" onclick="clearLocatedItem()">✕ Wis selectie</button>
+        </div>
       </div>
 
       <!-- Interactieve SVG-Vector-Kaart -->
       <div class="map-stage" id="map-stage">
         <div class="map-loader" id="map-loader">
           <div class="spinner"></div>
-          <span id="loader-text">Kaart laden...</span>
+          <span id="loader-text">Kaart wordt geladen...</span>
         </div>
 
         <svg id="map-svg" viewBox="0 0 960 540" preserveAspectRatio="xMidYMid meet"></svg>
@@ -1370,9 +1509,9 @@
     </details>
   </main>
 
-  <!-- =======================================================================
+  <!-- =========================================================================
        FOOTER
-       ======================================================================= -->
+       ========================================================================= -->
   <footer class="site-footer">
     <div class="container footer-inner">
       <div><strong>WICO Campus Neerpelt</strong> · Vakgroep Aardrijkskunde</div>
@@ -1380,9 +1519,9 @@
     </div>
   </footer>
 
-  <!-- =======================================================================
+  <!-- =========================================================================
        EINDOVERZICHT MODAL
-       ======================================================================= -->
+       ========================================================================= -->
   <div class="modal-backdrop" id="summary-modal">
     <div class="modal-card">
       <div class="modal-head">
@@ -1430,7 +1569,7 @@
 
   <script>
     // =========================================================================
-    // 1. VOLLEDIGE GEOGRAFISCHE DATASET (ALLE ELEMENTEN UIT DE BIJLAGE)
+    // 1. VOLLEDIGE GEOGRAFISCHE DATASET (EXACT VOLGENS REFERENTIEKAART)
     // =========================================================================
     const MAPS_DATA = {
       wereld: {
@@ -1508,14 +1647,15 @@
           { id: 'w-lnd-aus', name: 'Australië', aliases: ['australie'], category: 'Landen', type: 'country', iso: '036', fallbackCoords: [[130,-12],[147,-18],[147,-37],[115,-34],[115,-20],[130,-12]] },
           { id: 'w-lnd-bel', name: 'België', aliases: ['belgie'], category: 'Landen', type: 'country', iso: '056', extraMarker: [4.47, 50.85], fallbackCoords: [[2.5,51.5],[6.2,51.5],[6.2,49.5],[2.5,49.5],[2.5,51.5]] },
 
-          // Steden (10)
+          // Steden (11)
           { id: 'w-st-ny', name: 'New York', aliases: ['new york city', 'nyc'], category: 'Steden', type: 'point', coords: [-74.01, 40.71] },
           { id: 'w-st-wdc', name: 'Washington DC', aliases: ['washington', 'washington d.c.'], category: 'Steden', type: 'point', coords: [-77.04, 38.90] },
           { id: 'w-st-mex', name: 'Mexico City', aliases: ['mexico-stad', 'mexico stad'], category: 'Steden', type: 'point', coords: [-99.13, 19.43] },
           { id: 'w-st-rio', name: 'Rio de Janeiro', aliases: ['rio'], category: 'Steden', type: 'point', coords: [-43.17, -22.91] },
           { id: 'w-st-kin', name: 'Kinshasa', aliases: [], category: 'Steden', type: 'point', coords: [15.31, -4.32] },
           { id: 'w-st-kaa', name: 'Kaapstad', aliases: ['cape town'], category: 'Steden', type: 'point', coords: [18.42, -33.92] },
-          { id: 'w-st-syd', name: 'Sydney of Canberra', aliases: ['sydney', 'canberra', 'sydney / canberra'], note: 'Canberra staat op de kaart in Zone 3', category: 'Steden', type: 'point', coords: [149.13, -35.28] },
+          { id: 'w-st-syd', name: 'Sydney', aliases: [], category: 'Steden', type: 'point', coords: [151.21, -33.87] },
+          { id: 'w-st-can', name: 'Canberra', aliases: [], note: 'Staat op de kaart in Zone 3', category: 'Steden', type: 'point', coords: [149.13, -35.28] },
           { id: 'w-st-bei', name: 'Beijing', aliases: ['peking'], category: 'Steden', type: 'point', coords: [116.40, 39.90] },
           { id: 'w-st-tok', name: 'Tokyo', aliases: ['tokio'], category: 'Steden', type: 'point', coords: [139.69, 35.68] },
           { id: 'w-st-la', name: 'Los Angeles', aliases: ['la'], category: 'Steden', type: 'point', coords: [-118.24, 34.05] }
@@ -1525,46 +1665,46 @@
       europa: {
         title: 'B. Europa',
         categories: [
-          'Coördinaten',
-          'Steden',
-          'Rivieren',
-          'Bergketens / reliëf',
-          'Zeeën en oceanen',
+          'Coördinatenlijnen',
+          'Grote steden',
+          'Grote rivieren',
+          'Reliëfgebieden / bergketens',
+          'Grote zeeën en oceanen',
           'Landen'
         ],
         items: [
-          // Coördinaten (2)
-          { id: 'e-co-nm', name: 'Nulmeridiaan', aliases: ['greenwich'], note: '0° lengtegraad', category: 'Coördinaten', type: 'coordline', coordType: 'meridian', coordVal: 0, lineStyle: 'meridian', lonRange: null, latRange: [30, 75], step: 1, labelPos: [0, 48] },
-          { id: 'e-co-npc', name: 'Noordpoolcirkel', aliases: [], note: '66,5° N', category: 'Coördinaten', type: 'coordline', coordType: 'parallel', coordVal: 66.5634, lineStyle: 'polar', lonRange: [-25, 70], latRange: null, step: 1, labelPos: [20, 66.5634] },
+          // Coördinatenlijnen (2)
+          { id: 'e-co-nm', name: 'Nulmeridiaan', aliases: ['greenwich'], note: '0° lengtegraad', category: 'Coördinatenlijnen', type: 'coordline', coordType: 'meridian', coordVal: 0, lineStyle: 'meridian', lonRange: null, latRange: [30, 75], step: 1, labelPos: [0, 48] },
+          { id: 'e-co-npc', name: 'Noordpoolcirkel', aliases: [], note: '66,5° N', category: 'Coördinatenlijnen', type: 'coordline', coordType: 'parallel', coordVal: 66.5634, lineStyle: 'polar', lonRange: [-25, 70], latRange: null, step: 1, labelPos: [20, 66.5634] },
 
-          // Steden (7)
-          { id: 'e-st-mad', name: 'Madrid', aliases: [], category: 'Steden', type: 'point', coords: [-3.70, 40.42] },
-          { id: 'e-st-lon', name: 'Londen', aliases: ['london'], category: 'Steden', type: 'point', coords: [-0.13, 51.51] },
-          { id: 'e-st-par', name: 'Parijs', aliases: ['paris'], category: 'Steden', type: 'point', coords: [2.35, 48.86] },
-          { id: 'e-st-ber', name: 'Berlijn', aliases: ['berlin'], category: 'Steden', type: 'point', coords: [13.40, 52.52] },
-          { id: 'e-st-ath', name: 'Athene', aliases: ['athens'], category: 'Steden', type: 'point', coords: [23.73, 37.98] },
-          { id: 'e-st-mos', name: 'Moskou', aliases: ['moscow'], category: 'Steden', type: 'point', coords: [37.62, 55.76] },
-          { id: 'e-st-bru', name: 'Brussel', aliases: ['brussels'], category: 'Steden', type: 'point', coords: [4.35, 50.85] },
+          // Grote steden (7)
+          { id: 'e-st-mad', name: 'Madrid', aliases: [], category: 'Grote steden', type: 'point', coords: [-3.70, 40.42] },
+          { id: 'e-st-lon', name: 'Londen', aliases: ['london'], category: 'Grote steden', type: 'point', coords: [-0.13, 51.51] },
+          { id: 'e-st-par', name: 'Parijs', aliases: ['paris'], category: 'Grote steden', type: 'point', coords: [2.35, 48.86] },
+          { id: 'e-st-ber', name: 'Berlijn', aliases: ['berlin'], category: 'Grote steden', type: 'point', coords: [13.40, 52.52] },
+          { id: 'e-st-ath', name: 'Athene', aliases: ['athens'], category: 'Grote steden', type: 'point', coords: [23.73, 37.98] },
+          { id: 'e-st-mos', name: 'Moskou', aliases: ['moscow'], category: 'Grote steden', type: 'point', coords: [37.62, 55.76] },
+          { id: 'e-st-bru', name: 'Brussel', aliases: ['brussels'], category: 'Grote steden', type: 'point', coords: [4.35, 50.85] },
 
-          // Rivieren (4)
-          { id: 'e-riv-rho', name: 'Rhône', aliases: ['rhone'], category: 'Rivieren', type: 'river', coords: [[8.3,46.5],[6.1,46.2],[4.8,45.7],[4.8,43.3]] },
-          { id: 'e-riv-rij', name: 'Rijn', aliases: ['rhine'], category: 'Rivieren', type: 'river', coords: [[9.4,46.6],[7.6,47.6],[8.2,50.0],[6.0,51.8],[4.1,52.0]] },
-          { id: 'e-riv-wol', name: 'Wolga', aliases: ['volga'], category: 'Rivieren', type: 'river', coords: [[32.5,57.2],[44.0,56.3],[50.1,53.2],[44.5,48.7],[48.0,46.0]] },
-          { id: 'e-riv-don', name: 'Donau', aliases: ['danube'], category: 'Rivieren', type: 'river', coords: [[8.5,48.0],[16.4,48.2],[19.0,47.5],[20.5,44.8],[26.0,44.0],[29.6,45.2]] },
+          // Grote rivieren (4)
+          { id: 'e-riv-rho', name: 'Rhône', aliases: ['rhone'], category: 'Grote rivieren', type: 'river', coords: [[8.3,46.5],[6.1,46.2],[4.8,45.7],[4.8,43.3]] },
+          { id: 'e-riv-rij', name: 'Rijn', aliases: ['rhine'], category: 'Grote rivieren', type: 'river', coords: [[9.4,46.6],[7.6,47.6],[8.2,50.0],[6.0,51.8],[4.1,52.0]] },
+          { id: 'e-riv-wol', name: 'Wolga', aliases: ['volga'], category: 'Grote rivieren', type: 'river', coords: [[32.5,57.2],[44.0,56.3],[50.1,53.2],[44.5,48.7],[48.0,46.0]] },
+          { id: 'e-riv-don', name: 'Donau', aliases: ['danube'], category: 'Grote rivieren', type: 'river', coords: [[8.5,48.0],[16.4,48.2],[19.0,47.5],[20.5,44.8],[26.0,44.0],[29.6,45.2]] },
 
-          // Bergketens / reliëf (5)
-          { id: 'e-bg-alp', name: 'Alpen', aliases: [], category: 'Bergketens / reliëf', type: 'mountain', coords: [[7.0,44.2],[7.0,45.9],[10.0,46.8],[14.5,47.3]] },
-          { id: 'e-bg-kau', name: 'Kaukasus', aliases: [], category: 'Bergketens / reliëf', type: 'mountain', coords: [[39.5,44.2],[42.5,43.3],[46.0,42.2],[48.5,41.0]] },
-          { id: 'e-bg-pyr', name: 'Pyreneeën', aliases: ['pyreneeen', 'pyreneen'], category: 'Bergketens / reliëf', type: 'mountain', coords: [[-1.7,43.3],[0.5,42.7],[3.1,42.4]] },
-          { id: 'e-bg-oer', name: 'Oeral', aliases: ['oeralgebergte'], category: 'Bergketens / reliëf', type: 'mountain', coords: [[65,67],[59,60],[58,54],[58,51]] },
-          { id: 'e-bg-sca', name: 'Scandinavisch Hoogland', aliases: ['scandinavisch gebergte'], category: 'Bergketens / reliëf', type: 'mountain', coords: [[7.0,59.5],[11.0,63.0],[16.5,67.0],[22.0,69.8]] },
+          // Reliëfgebieden / bergketens (5)
+          { id: 'e-bg-alp', name: 'Alpen', aliases: [], category: 'Reliëfgebieden / bergketens', type: 'mountain', coords: [[7.0,44.2],[7.0,45.9],[10.0,46.8],[14.5,47.3]] },
+          { id: 'e-bg-kau', name: 'Kaukasus', aliases: [], category: 'Reliëfgebieden / bergketens', type: 'mountain', coords: [[39.5,44.2],[42.5,43.3],[46.0,42.2],[48.5,41.0]] },
+          { id: 'e-bg-pyr', name: 'Pyreneeën', aliases: ['pyreneeen', 'pyreneen'], category: 'Reliëfgebieden / bergketens', type: 'mountain', coords: [[-1.7,43.3],[0.5,42.7],[3.1,42.4]] },
+          { id: 'e-bg-oer', name: 'Oeral', aliases: ['oeralgebergte'], category: 'Reliëfgebieden / bergketens', type: 'mountain', coords: [[65,67],[59,60],[58,54],[58,51]] },
+          { id: 'e-bg-sca', name: 'Scandinavisch Hoogland', aliases: ['scandinavisch gebergte'], category: 'Reliëfgebieden / bergketens', type: 'mountain', coords: [[7.0,59.5],[11.0,63.0],[16.5,67.0],[22.0,69.8]] },
 
-          // Zeeën en oceanen (5)
-          { id: 'e-zee-noo', name: 'Noordzee', aliases: [], category: 'Zeeën en oceanen', type: 'sea', coords: [[-1,59],[6,59],[5,52],[2,52],[-1,59]] },
-          { id: 'e-zee-mid', name: 'Middellandse Zee', aliases: [], category: 'Zeeën en oceanen', type: 'sea', coords: [[0,40],[26,40],[26,34],[-3,35],[0,40]] },
-          { id: 'e-zee-atl', name: 'Atlantische Oceaan', aliases: ['atlantische'], category: 'Zeeën en oceanen', type: 'sea', coords: [[-20,58],[-11,58],[-11,38],[-20,38],[-20,58]] },
-          { id: 'e-zee-zwa', name: 'Zwarte Zee', aliases: [], category: 'Zeeën en oceanen', type: 'sea', coords: [[29,45.5],[39,45.5],[39,41.5],[29,41.5],[29,45.5]] },
-          { id: 'e-zee-oos', name: 'Oostzee', aliases: ['baltische zee'], category: 'Zeeën en oceanen', type: 'sea', coords: [[18,63],[21,63],[20,55],[14,55],[18,63]] },
+          // Grote zeeën en oceanen (5)
+          { id: 'e-zee-noo', name: 'Noordzee', aliases: [], category: 'Grote zeeën en oceanen', type: 'sea', coords: [[-1,59],[6,59],[5,52],[2,52],[-1,59]] },
+          { id: 'e-zee-mid', name: 'Middellandse Zee', aliases: [], category: 'Grote zeeën en oceanen', type: 'sea', coords: [[0,40],[26,40],[26,34],[-3,35],[0,40]] },
+          { id: 'e-zee-atl', name: 'Atlantische Oceaan', aliases: ['atlantische'], category: 'Grote zeeën en oceanen', type: 'sea', coords: [[-20,58],[-11,58],[-11,38],[-20,38],[-20,58]] },
+          { id: 'e-zee-zwa', name: 'Zwarte Zee', aliases: [], category: 'Grote zeeën en oceanen', type: 'sea', coords: [[29,45.5],[39,45.5],[39,41.5],[29,41.5],[29,45.5]] },
+          { id: 'e-zee-oos', name: 'Oostzee', aliases: ['baltische zee'], category: 'Grote zeeën en oceanen', type: 'sea', coords: [[18,63],[21,63],[20,55],[14,55],[18,63]] },
 
           // Landen (7)
           { id: 'e-lnd-spa', name: 'Spanje', aliases: [], category: 'Landen', type: 'country', iso: '724', fallbackCoords: [[-8,43],[2.5,42.5],[-2,36.5],[-7,36.5],[-8,43]] },
@@ -1687,12 +1827,12 @@
 
         initSvg();
 
-        // 1. Laad eerst snel 110m (met 3.5s timeout + unpkg fallback + inline fallback)
+        // 1. Laad eerst snel 110m (3.5s timeout + unpkg fallback + inline fallback)
         const atlas110 = await loadAtlasResolution('110m');
         applyAtlas(atlas110);
         renderMapAndStart();
 
-        // 2. Laad 50m stilletjes op de achtergrond voor hogere resolutie bij Europa/België
+        // 2. Laad 50m stilletjes op de achtergrond voor scherpere Europa/België-contouren
         loadAtlasResolution('50m').then(atlas50 => {
           if (atlas50 && !atlas50.fallback && (state.mapKey === 'europa' || state.mapKey === 'belgie')) {
             applyAtlas(atlas50);
@@ -1765,15 +1905,29 @@
       const input = document.getElementById('global-search');
       const kbd = document.getElementById('search-kbd');
       const clearBtn = document.getElementById('search-clear');
+      const dropdown = document.getElementById('search-dropdown');
+      const feedbackMsg = document.getElementById('search-feedback-msg');
 
       input.addEventListener('input', (e) => {
         state.searchQuery = e.target.value.trim();
         const hasVal = state.searchQuery.length > 0;
         kbd.style.display = hasVal ? 'none' : 'inline-block';
         clearBtn.classList.toggle('visible', hasVal);
+        feedbackMsg.classList.add('hidden');
         renderStudyList();
-        if (state.mode === 'verkennen') {
-          highlightSearchOnExploreMap();
+        renderSearchSuggestions(state.searchQuery);
+      });
+
+      input.addEventListener('focus', () => {
+        if (state.searchQuery.length > 0) {
+          renderSearchSuggestions(state.searchQuery);
+        }
+      });
+
+      document.addEventListener('click', (e) => {
+        const wrap = document.getElementById('search-wrap');
+        if (wrap && !wrap.contains(e.target)) {
+          dropdown.classList.add('hidden');
         }
       });
 
@@ -1781,8 +1935,172 @@
         if (e.key === '/' && document.activeElement.tagName !== 'INPUT') {
           e.preventDefault();
           input.focus();
+        } else if (e.key === 'Escape') {
+          dropdown.classList.add('hidden');
         }
       });
+    }
+
+    function findSearchMatches(rawQuery) {
+      const q = normalizeText(rawQuery);
+      if (!q) return [];
+
+      const results = [];
+      Object.entries(MAPS_DATA).forEach(([mapKey, mapData]) => {
+        mapData.items.forEach(item => {
+          const candidates = [item.name, ...(item.aliases || [])].map(normalizeText);
+          let score = 0;
+
+          if (candidates.some(c => c === q)) {
+            score = 300;
+          } else if (candidates.some(c => c.startsWith(q))) {
+            score = 200;
+          } else if (candidates.some(c => c.includes(q))) {
+            score = 100;
+          }
+
+          if (score > 0) {
+            if (mapKey === state.mapKey) score += 20;
+            results.push({ item, mapKey, mapTitle: mapData.title, score });
+          }
+        });
+      });
+
+      results.sort((a, b) => b.score - a.score || a.item.name.localeCompare(b.item.name));
+      return results;
+    }
+
+    function renderSearchSuggestions(rawQuery) {
+      const dropdown = document.getElementById('search-dropdown');
+      const matches = findSearchMatches(rawQuery).slice(0, 8);
+
+      if (!rawQuery || matches.length === 0) {
+        dropdown.classList.add('hidden');
+        dropdown.innerHTML = '';
+        return;
+      }
+
+      dropdown.innerHTML = matches.map(m => `
+        <button type="button" class="search-suggestion" onclick="selectSearchSuggestion('${m.mapKey}', '${m.item.id}')">
+          <span class="suggestion-name">${m.item.name}</span>
+          <span class="suggestion-badges">
+            <span class="suggestion-cat-badge">${m.item.category}</span>
+            <span class="suggestion-map-badge">${m.mapTitle}</span>
+          </span>
+        </button>
+      `).join('');
+      dropdown.classList.remove('hidden');
+    }
+
+    function selectSearchSuggestion(mapKey, itemId) {
+      const item = MAPS_DATA[mapKey].items.find(i => i.id === itemId);
+      if (!item) return;
+      document.getElementById('global-search').value = item.name;
+      state.searchQuery = item.name;
+      document.getElementById('search-kbd').style.display = 'none';
+      document.getElementById('search-clear').classList.add('visible');
+      document.getElementById('search-dropdown').classList.add('hidden');
+      document.getElementById('search-feedback-msg').classList.add('hidden');
+      locateAndHighlightItem(item, mapKey);
+    }
+
+    function handleSearchSubmit(e) {
+      e.preventDefault();
+      const input = document.getElementById('global-search');
+      const raw = input.value.trim();
+      const dropdown = document.getElementById('search-dropdown');
+      const feedbackMsg = document.getElementById('search-feedback-msg');
+
+      dropdown.classList.add('hidden');
+      if (!raw) {
+        feedbackMsg.classList.add('hidden');
+        return;
+      }
+
+      const matches = findSearchMatches(raw);
+      if (matches.length > 0) {
+        feedbackMsg.classList.add('hidden');
+        locateAndHighlightItem(matches[0].item, matches[0].mapKey);
+      } else {
+        feedbackMsg.textContent = `Geen element gevonden voor "${raw}".`;
+        feedbackMsg.classList.remove('hidden');
+      }
+    }
+
+    function locateAndHighlightItem(item, mapKey = state.mapKey) {
+      // 1. Wissel van kaart indien nodig
+      if (state.mapKey !== mapKey) {
+        state.mapKey = mapKey;
+        selectAllCategories();
+        const preferredAtlas = (mapKey === 'wereld')
+          ? (atlasCache['110m'] || buildFallbackAtlas())
+          : (atlasCache['50m'] || atlasCache['110m'] || buildFallbackAtlas());
+        applyAtlas(preferredAtlas);
+        buildBaseMap();
+      }
+
+      // 2. Zet modus op Verkennen zodat een lopende quiz niet verstoord wordt
+      state.mode = 'verkennen';
+
+      // 3. Zorg dat de categorie van het element zichtbaar is
+      if (!state.selectedCategories.has(item.category)) {
+        state.selectedCategories.add(item.category);
+      }
+
+      updateSettingsChipsUI();
+      renderCategoryChips();
+      renderStudyList();
+      refreshMode();
+
+      // 4. Licht het gezochte element prominent op in Kompasrood met pulserende halo
+      const g = interactiveLayerG.select(`#el-${item.id}`);
+      if (!g.empty()) {
+        g.raise();
+        updateItemStatus(item, 'target');
+        g.selectAll('.visual-shape').classed('target-pulse', true);
+
+        const haloPt = item.type === 'point'
+          ? currentProjection(item.coords)
+          : (item.extraMarker ? currentProjection(item.extraMarker) : null);
+
+        if (haloPt) {
+          g.insert('circle', ':first-child')
+            .attr('class', 'search-halo')
+            .attr('cx', haloPt[0])
+            .attr('cy', haloPt[1])
+            .attr('r', 12)
+            .attr('fill', 'none')
+            .attr('stroke', '#e7302f')
+            .attr('stroke-width', 3.5);
+        }
+      }
+
+      labelLayerG.selectAll('*').remove();
+      drawMapBadgeLabel(item, item.name, false);
+
+      // 5. Toon infobanner boven de kaart
+      const banner = document.getElementById('found-banner');
+      const bannerText = document.getElementById('found-banner-text');
+      const noteText = item.note ? ` — <em>${item.note}</em>` : '';
+      bannerText.innerHTML = `Gevonden: <strong>${item.name}</strong> · ${item.category} · ${MAPS_DATA[mapKey].title}${noteText}`;
+      banner.classList.remove('hidden');
+
+      document.getElementById('prompt-cat-badge').textContent = item.category;
+      document.getElementById('prompt-title').textContent = item.name;
+      document.getElementById('prompt-sub').textContent = item.note || 'Aangeduid op de kaart via de zoekfunctie';
+
+      // 6. Scroll de kaart soepel in beeld
+      document.getElementById('map-stage').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function clearLocatedItem() {
+      document.getElementById('found-banner').classList.add('hidden');
+      if (state.mode === 'verkennen') {
+        renderExploreMap();
+        document.getElementById('prompt-cat-badge').textContent = 'Verkennen';
+        document.getElementById('prompt-sub').textContent = 'Zweef of klik op een element, of gebruik de zoekbalk bovenaan';
+        document.getElementById('prompt-title').textContent = `Vrije studiemodus — ${MAPS_DATA[state.mapKey].title}`;
+      }
     }
 
     function clearSearch() {
@@ -1791,10 +2109,10 @@
       state.searchQuery = '';
       document.getElementById('search-kbd').style.display = 'inline-block';
       document.getElementById('search-clear').classList.remove('visible');
+      document.getElementById('search-dropdown').classList.add('hidden');
+      document.getElementById('search-feedback-msg').classList.add('hidden');
       renderStudyList();
-      if (state.mode === 'verkennen') {
-        renderExploreMap();
-      }
+      clearLocatedItem();
     }
 
     function selectAllCategories() {
@@ -1927,16 +2245,7 @@
     function jumpToStudyItem(itemId) {
       const item = MAPS_DATA[state.mapKey].items.find(i => i.id === itemId);
       if (!item) return;
-      state.mode = 'verkennen';
-      updateSettingsChipsUI();
-      refreshMode();
-      updateItemStatus(item, 'target');
-      labelLayerG.selectAll('*').remove();
-      drawMapBadgeLabel(item, item.name, true);
-      document.getElementById('prompt-cat-badge').textContent = item.category;
-      document.getElementById('prompt-title').textContent = item.name;
-      document.getElementById('prompt-sub').textContent = item.note || 'Geselecteerd vanuit de leerlijst';
-      document.getElementById('map-stage').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      locateAndHighlightItem(item, state.mapKey);
     }
 
     // =========================================================================
@@ -2007,7 +2316,6 @@
     }
 
     function buildFallbackAtlas() {
-      // Compacte, nette inline GeoJSON fallback voor alle continenten + gedetailleerde contour voor België
       const raw = [
         { id: '056', coords: [[2.54,51.09],[2.92,51.23],[3.36,51.37],[4.23,51.38],[4.50,51.47],[5.06,51.48],[5.58,51.26],[5.82,51.14],[5.69,50.76],[6.14,50.75],[6.40,50.32],[6.14,50.13],[5.82,49.55],[5.45,49.50],[4.85,49.90],[4.40,49.96],[4.15,50.00],[3.70,50.32],[3.20,50.72],[2.75,50.79],[2.54,51.09]] },
         { id: '840', coords: [[-124,48],[-68,47],[-75,35],[-81,25],[-97,26],[-117,32],[-124,48]] },
@@ -2309,6 +2617,7 @@
               .attr('fill', 'none')
               .attr('stroke', 'transparent')
               .attr('stroke-width', 18)
+              .style('pointer-events', 'stroke')
               .style('cursor', 'pointer');
           }
 
@@ -2325,7 +2634,7 @@
           }
         }
 
-        // Extra klik-marker voor België op de wereldkaart
+        // Extra zichtbare klik-marker voor België op de wereldkaart
         if (item.extraMarker) {
           const pt = currentProjection(item.extraMarker);
           if (pt) {
@@ -2425,6 +2734,7 @@
       const typeForm = document.getElementById('type-form');
 
       hideFeedback();
+      document.getElementById('found-banner').classList.add('hidden');
       mcGrid.classList.add('hidden');
       typeForm.classList.add('hidden');
 
@@ -2436,7 +2746,6 @@
         document.getElementById('prompt-sub').textContent = 'Zweef of klik op een element, of gebruik de zoekbalk bovenaan';
         document.getElementById('prompt-title').textContent = `Vrije studiemodus — ${MAPS_DATA[state.mapKey].title}`;
         renderExploreMap();
-        if (state.searchQuery) highlightSearchOnExploreMap();
       } else {
         statsBox.classList.remove('hidden');
         progressTrack.classList.remove('hidden');
@@ -2459,19 +2768,6 @@
           }
         });
       });
-    }
-
-    function highlightSearchOnExploreMap() {
-      renderExploreMap();
-      const q = normalizeText(state.searchQuery);
-      if (!q) return;
-      const match = getFilteredItems().find(it =>
-        normalizeText(it.name).includes(q) || (it.aliases || []).some(a => normalizeText(a).includes(q))
-      );
-      if (match) {
-        updateItemStatus(match, 'target');
-        drawMapBadgeLabel(match, match.name, true);
-      }
     }
 
     // --- SPELRONDEN ---
@@ -2629,7 +2925,7 @@
 
     function renderHighlightMap(targetItem) {
       clearInteractiveLayers();
-      if (targetItem.category === 'Geografisch coördinatenstelsel' || targetItem.category === 'Coördinaten') {
+      if (targetItem.category === 'Geografisch coördinatenstelsel' || targetItem.category === 'Coördinatenlijnen') {
         MAPS_DATA[state.mapKey].items
           .filter(it => it.type === 'coordline' && it.id !== targetItem.id)
           .forEach(refItem => drawItem(refItem, { interactive: false, status: 'reference' }));
